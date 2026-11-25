@@ -78,7 +78,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _problem = null;
     });
     try {
-      await _reading.startReading(data.story.language);
+      await _reading.startReading(
+        data.story.language,
+        hint: data.scenes[_page].text,
+      );
     } on SpeechFailure catch (failure) {
       _showProblem(failure.message, data.story.language);
       return;

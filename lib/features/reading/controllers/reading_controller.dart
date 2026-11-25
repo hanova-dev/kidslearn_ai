@@ -12,9 +12,9 @@ class ReadingController {
   final SpeechToTextService _speech;
   final PhoneticScorer _scorer;
 
-  /// Turns the microphone on; throws a SpeechFailure if it cannot be used.
-  Future<void> startReading(String languageCode) {
-    return _speech.startListening(languageCode);
+  /// Turns the microphone on; [hint] is the sentence on the page. Throws a SpeechFailure if it cannot be used.
+  Future<void> startReading(String languageCode, {String hint = ''}) {
+    return _speech.startListening(languageCode, hint: hint);
   }
 
   // ── Transcript, then scoring (decision 004: the whole sentence at once) ──

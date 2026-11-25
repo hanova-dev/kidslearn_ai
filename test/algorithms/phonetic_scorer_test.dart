@@ -23,9 +23,8 @@ void main() {
   });
 
   test('similarity is 1 - distance / longer code length', () {
-    expect(scorer.similarityOf('rabbit', 'wabbit'), closeTo(2 / 3, 0.001));
     expect(scorer.similarityOf('plant', 'slant'), closeTo(0.75, 0.001));
-    expect(scorer.similarityOf('cat', 'zoo'), 0.0);
+    expect(scorer.similarityOf('cat', 'moon'), 0.0);
   });
 
   test('words with no letter code are compared as text', () {
@@ -36,15 +35,15 @@ void main() {
   // ── Verdict for one word (FR-SCORE-04) ──
   test('one word gets CORRECT, NEAR_MISS or TRY_AGAIN', () {
     expect(scorer.score('elephant', 'elefant', 'en').verdict, Verdict.correct);
-    expect(scorer.score('rabbit', 'wabbit', 'en').verdict, Verdict.nearMiss);
+    expect(scorer.score('plant', 'slant', 'en').verdict, Verdict.nearMiss);
     expect(scorer.score('giraffe', 'monkey', 'en').verdict, Verdict.tryAgain);
   });
 
   test('the result keeps the target word and the similarity', () {
-    final result = scorer.score('rabbit', 'wabbit', 'en');
+    final result = scorer.score('plant', 'slant', 'en');
 
-    expect(result.word, 'rabbit');
-    expect(result.similarity, closeTo(2 / 3, 0.001));
+    expect(result.word, 'plant');
+    expect(result.similarity, closeTo(0.75, 0.001));
   });
 
   // ── Thresholds per language (FR-SCORE-05) ──
@@ -58,9 +57,31 @@ void main() {
   });
 
   test('thresholds can be tuned without changing the code', () {
-    const easy = PhoneticScorer(thresholds: {'en': 0.6});
+    const easy = PhoneticScorer(thresholds: {'en': 0.7});
 
-    expect(easy.score('rabbit', 'wabbit', 'en').verdict, Verdict.correct);
+    expect(easy.score('plant', 'slant', 'en').verdict, Verdict.correct);
+  });
+
+  // ── Young children's sound swaps count as half a mistake (decision 039) ──
+  test('a child swap like r as w or g as d still counts as read', () {
+    expect(scorer.similarityOf('rabbit', 'wabbit'), closeTo(5 / 6, 0.001));
+    expect(scorer.score('rabbit', 'wabbit', 'en').verdict, Verdict.correct);
+    expect(scorer.score('Mango', 'Mando', 'en').verdict, Verdict.correct);
+  });
+
+  test('a short word with a swap, like da for the, is amber not red', () {
+    expect(scorer.score('the', 'da', 'en').verdict, Verdict.nearMiss);
+    expect(scorer.score('cat', 'tat', 'en').verdict, Verdict.nearMiss);
+    expect(scorer.score('fox', 'fort', 'en').verdict, Verdict.nearMiss);
+  });
+
+  test('a different word is still TRY_AGAIN', () {
+    expect(scorer.score('jump', 'run', 'en').verdict, Verdict.tryAgain);
+    expect(scorer.score('sleep', 'happy', 'en').verdict, Verdict.tryAgain);
+  });
+
+  test('English NEAR_MISS starts at 0.50', () {
+    expect(PhoneticScorer.nearMissMargin, 0.30);
   });
 
   // ── Whole sentence (SRS 8.1.6, FR-SCORE-08) ──
@@ -96,12 +117,12 @@ void main() {
 
   test('a near word in a sentence is NEAR_MISS', () {
     final results = scorer.scoreSentence(
-      'The rabbit runs.',
-      'the wabbit runs',
+      'The plant grows.',
+      'the slant grows',
       'en',
     );
 
-    expect(show(results), 'The:CORRECT rabbit:NEAR_MISS runs:CORRECT');
+    expect(show(results), 'The:CORRECT plant:NEAR_MISS grows:CORRECT');
   });
 
   test('nothing heard makes every word TRY_AGAIN', () {

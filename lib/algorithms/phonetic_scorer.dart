@@ -14,8 +14,8 @@ class PhoneticScorer {
   /// CORRECT from this similarity up, per language (SRS 8.1.3, FR-SCORE-05).
   static const Map<String, double> defaultThresholds = {'en': 0.80, 'ur': 0.72};
 
-  /// NEAR_MISS starts this far below the CORRECT threshold (English: 0.80 - 0.25 = 0.55).
-  static const double nearMissMargin = 0.25;
+  /// NEAR_MISS starts this far below the CORRECT threshold (English: 0.80 - 0.30 = 0.50, decision 039).
+  static const double nearMissMargin = 0.30;
 
   final Map<String, double> thresholds;
 
@@ -68,7 +68,7 @@ class PhoneticScorer {
     return ScoreResult(word: target, similarity: similarity, verdict: verdict);
   }
 
-  // ── Similarity of two words: 1 - distance / longer code (FR-SCORE-01, 02, 03) ──
+  // ── Similarity of two words: 1 - sound distance / longer code (FR-SCORE-01, 02, 03, decision 039) ──
   /// 1.0 when both words make the same sound code, 0.0 when nothing is alike.
   double similarityOf(String target, String spoken) {
     final targetCode = _toDoubleMetaphone(target);
@@ -99,8 +99,8 @@ class PhoneticScorer {
     return DoubleMetaphone.encode(word);
   }
 
-  int _levenshteinDistance(String a, String b) {
-    return Levenshtein.distance(a, b);
+  double _levenshteinDistance(String a, String b) {
+    return Levenshtein.soundDistance(a, b);
   }
 
   double _thresholdFor(String language) {

@@ -15,9 +15,13 @@ class FakeSpeechToText implements SpeechToTextService {
   int stopCount = 0;
   int cancelCount = 0;
 
+  /// Every hint given to [startListening], in order.
+  final List<String> startedHints = [];
+
   @override
-  Future<void> startListening(String languageCode) async {
+  Future<void> startListening(String languageCode, {String hint = ''}) async {
     startedLanguages.add(languageCode);
+    startedHints.add(hint);
   }
 
   @override

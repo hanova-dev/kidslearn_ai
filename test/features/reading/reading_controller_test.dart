@@ -31,6 +31,12 @@ void main() {
     expect(check.stars, 3);
   });
 
+  test('the sentence is passed to the speech service as a hint', () async {
+    await controller.startReading('en', hint: 'Mango loves crayons.');
+
+    expect(speech.startedHints, ['Mango loves crayons.']);
+  });
+
   test(
     'a skipped word is TRY_AGAIN and becomes the word to practise',
     () async {

@@ -63,6 +63,49 @@ void main() {
     expect(body, contains('RIFF pretend audio'));
   });
 
+  // ── The page text as a hint, so Whisper spells the story's words (decision 039) ──
+  test('the page text is sent to Whisper as the prompt', () async {
+    late http.Request sent;
+    final transcriber = makeTranscriber(
+      MockClient((request) async {
+        sent = request;
+        return whisperAnswer('Mango loves crayons.');
+      }),
+    );
+
+    await transcriber.startListening('en', hint: 'Mango loves bright crayons.');
+    await transcriber.stopListening();
+
+    final body = utf8.decode(sent.bodyBytes, allowMalformed: true);
+    expect(body, contains('name="prompt"\r\n\r\nMango loves bright crayons.'));
+  });
+
+  test('no hint, no prompt field', () async {
+    late http.Request sent;
+    final transcriber = makeTranscriber(
+      MockClient((request) async {
+        sent = request;
+        return whisperAnswer('Hello');
+      }),
+    );
+
+    await transcriber.startListening('en');
+    await transcriber.stopListening();
+
+    final body = utf8.decode(sent.bodyBytes, allowMalformed: true);
+    expect(body, isNot(contains('name="prompt"')));
+  });
+
+  test('a very long hint is cut to stay inside the 224-token limit', () {
+    final longHint = List<String>.filled(300, 'word').join(' ');
+
+    expect(
+      GroqWhisperTranscriber.hintFor(longHint).length,
+      lessThanOrEqualTo(GroqWhisperTranscriber.maxHintLetters),
+    );
+    expect(GroqWhisperTranscriber.hintFor('  Hi there.  '), 'Hi there.');
+  });
+
   // ── The recording is never kept (FR-STT-04, NFR-PRIV-01) ──
   test('the recording is deleted after the transcript', () async {
     final transcriber = makeTranscriber(

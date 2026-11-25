@@ -9,6 +9,18 @@ class DeviceTtsNarrator implements TextToSpeechService {
   /// Slower than normal (0.5 on Android) so young children can follow.
   static const double childSpeechRate = 0.4;
 
+  /// A little higher than normal (1.0) sounds warmer for a story (decision 041).
+  static const double storyPitch = 1.1;
+
+  /// The voice the team chose by ear on the Pixel 7 (offline); '' keeps the phone's default voice.
+  /// A phone without this voice also keeps its default voice.
+  static String storyVoiceFor(String languageCode) {
+    if (languageCode == 'en') {
+      return 'en-us-x-sfg-local';
+    }
+    return '';
+  }
+
   /// The voice tag for our language code, e.g. 'en' → 'en-US'.
   static String voiceTagFor(String languageCode) {
     if (languageCode == 'ur') {
@@ -37,6 +49,13 @@ class DeviceTtsNarrator implements TextToSpeechService {
     });
     await _tts.setLanguage(tag);
     await _tts.setSpeechRate(childSpeechRate);
+
+    // ── Storytelling voice: the warm offline voice, a little higher (decision 041) ──
+    final voice = storyVoiceFor(languageCode);
+    if (voice.isNotEmpty) {
+      await _tts.setVoice({'name': voice, 'locale': tag});
+    }
+    await _tts.setPitch(storyPitch);
     await _tts.speak(text);
     return true;
   }

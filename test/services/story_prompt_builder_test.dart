@@ -1,15 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kidslearn_ai/data/models/age_group.dart';
 import 'package:kidslearn_ai/data/models/child_profile.dart';
+import 'package:kidslearn_ai/policy/age_experience_policy.dart';
 import 'package:kidslearn_ai/services/story_prompt_builder.dart';
 
-ChildProfile makeChild(String name) {
+ChildProfile makeChild(String name, {AgeGroup ageGroup = AgeGroup.listener}) {
   return ChildProfile(
     id: 'child-1',
     parentId: 'parent-1',
     name: name,
     buddyId: 'mango',
-    ageGroup: AgeGroup.listener,
+    ageGroup: ageGroup,
     language: 'en',
     starBalance: 0,
     readingLevel: 1,
@@ -106,6 +107,39 @@ void main() {
       expect(message, isNot(contains('Situation')));
     });
 
+    // ── Words that fit the child's age (decision 040) ──
+    test('a 5-7 reader gets short pages with easy words', () {
+      final prompt = StoryPromptBuilder.build(
+        parentText: '',
+        value: 'Kindness',
+        child: makeChild('Zayan', ageGroup: AgeGroup.reader),
+        buddyName: 'Mango',
+        buddyAnimal: 'fox',
+      );
+      final message = StoryPromptBuilder.userMessage(prompt);
+
+      expect(
+        message,
+        contains('Page text: ${const ReaderPolicy().storyTextRule}'),
+      );
+    });
+
+    test('a 2-4 listener gets the listener page rule', () {
+      final prompt = StoryPromptBuilder.build(
+        parentText: '',
+        value: 'Kindness',
+        child: makeChild('Zayan'),
+        buddyName: 'Mango',
+        buddyAnimal: 'fox',
+      );
+      final message = StoryPromptBuilder.userMessage(prompt);
+
+      expect(
+        message,
+        contains('Page text: ${const ListenerPolicy().storyTextRule}'),
+      );
+    });
+
     test('imageText swaps the buddy name for the animal', () {
       final prompt = StoryPromptBuilder.build(
         parentText: '',
@@ -135,7 +169,7 @@ void main() {
       () {
         final rules = StoryPromptBuilder.systemPrompt.toLowerCase();
 
-        expect(rules, contains('2 or 3 complete sentences, 20 to 40 words'));
+        expect(rules, contains('page text rule in the request'));
         expect(rules, contains('one connected little adventure'));
         expect(rules, contains('never a list of routines'));
         expect(rules, contains('a small everyday problem'));

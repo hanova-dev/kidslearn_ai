@@ -1,3 +1,5 @@
+import 'age_group.dart';
+
 /// What the story model receives. It is already redacted: no real names (FR-STORY-08).
 class StoryPrompt {
   const StoryPrompt({
@@ -6,6 +8,7 @@ class StoryPrompt {
     required this.language,
     required this.buddyName,
     required this.buddyAnimal,
+    required this.ageGroup,
   });
 
   /// The parent's description with the child's name replaced by the buddy name.
@@ -19,4 +22,7 @@ class StoryPrompt {
 
   final String buddyName;
   final String buddyAnimal;
+
+  /// The child's age group; it sets how long and how easy each page is (decision 040).
+  final AgeGroup ageGroup;
 }

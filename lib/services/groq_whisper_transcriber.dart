@@ -24,13 +24,26 @@ class GroqWhisperTranscriber implements SpeechToTextService {
   final String modelId;
   final http.Client _client;
   String _language = 'en';
+  String _hint = '';
+
+  /// Whisper reads at most 224 tokens of prompt; 600 letters stays well inside it.
+  static const int maxHintLetters = 600;
+
+  /// The hint as sent to Whisper: trimmed and cut to [maxHintLetters].
+  static String hintFor(String text) {
+    final trimmed = text.trim();
+    if (trimmed.length <= maxHintLetters) {
+      return trimmed;
+    }
+    return trimmed.substring(0, maxHintLetters);
+  }
 
   static const String noSpeechMessage =
       "We didn't hear anything. Tap the microphone and read again.";
 
   // ── Start: check the microphone, then record ──
   @override
-  Future<void> startListening(String languageCode) async {
+  Future<void> startListening(String languageCode, {String hint = ''}) async {
     if (!await recorder.hasPermission()) {
       throw const SpeechFailure(
         'Please let KidsLearn use the microphone. '
@@ -38,6 +51,7 @@ class GroqWhisperTranscriber implements SpeechToTextService {
       );
     }
     _language = languageCode;
+    _hint = hintFor(hint);
     await recorder.start();
   }
 
@@ -84,6 +98,10 @@ class GroqWhisperTranscriber implements SpeechToTextService {
           ..fields['response_format'] = 'json'
           ..fields['temperature'] = '0'
           ..files.add(await http.MultipartFile.fromPath('file', path));
+    // ── The page text as a hint, so a child's words are spelled as in the story (decision 039) ──
+    if (_hint.isNotEmpty) {
+      request.fields['prompt'] = _hint;
+    }
     http.Response response;
     try {
       final streamed = await _client

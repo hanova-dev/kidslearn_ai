@@ -22,7 +22,7 @@ class DeviceSpeechRecognizer implements SpeechToTextService {
 
   // ── Start: get the recogniser ready, then listen ──
   @override
-  Future<void> startListening(String languageCode) async {
+  Future<void> startListening(String languageCode, {String hint = ''}) async {
     final ready = await _speech.initialize();
     if (!ready) {
       throw const SpeechFailure(

@@ -11,4 +11,18 @@ void main() {
   test('an unknown language falls back to English', () {
     expect(DeviceTtsNarrator.voiceTagFor('fr'), 'en-US');
   });
+
+  // ── The storytelling voice the team chose by ear (decision 041) ──
+  test('English asks for the warm offline voice sfg', () {
+    expect(DeviceTtsNarrator.storyVoiceFor('en'), 'en-us-x-sfg-local');
+  });
+
+  test('other languages keep the phone default voice', () {
+    expect(DeviceTtsNarrator.storyVoiceFor('ur'), '');
+  });
+
+  test('the story voice is a little higher and slow for children', () {
+    expect(DeviceTtsNarrator.storyPitch, 1.1);
+    expect(DeviceTtsNarrator.childSpeechRate, 0.4);
+  });
 }

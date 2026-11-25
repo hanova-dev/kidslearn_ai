@@ -20,8 +20,8 @@ class SpeechToTextWithFallback implements SpeechToTextService {
   }
 
   @override
-  Future<void> startListening(String languageCode) {
-    return _active.startListening(languageCode);
+  Future<void> startListening(String languageCode, {String hint = ''}) {
+    return _active.startListening(languageCode, hint: hint);
   }
 
   // ── Stop: switch to the phone if Whisper is down ──

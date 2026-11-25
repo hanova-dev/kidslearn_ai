@@ -30,4 +30,32 @@ void main() {
       Levenshtein.distance('saturday', 'sunday'),
     );
   });
+
+  // ── Sound distance: a child swap costs half (decision 039) ──
+  test('sound distance: equal codes cost 0, a child swap costs 0.5', () {
+    expect(Levenshtein.soundDistance('MNK', 'MNK'), 0.0);
+    expect(Levenshtein.soundDistance('MNK', 'MNT'), 0.5);
+    expect(Levenshtein.soundDistance('RPT', 'WPT'), 0.5);
+  });
+
+  test('sound distance: other changes, inserts and deletes still cost 1', () {
+    expect(Levenshtein.soundDistance('MNK', 'MNP'), 1.0);
+    expect(Levenshtein.soundDistance('KT', 'KTS'), 1.0);
+    expect(Levenshtein.soundDistance('', 'ABC'), 3.0);
+  });
+
+  test('sound distance is never more than the plain distance', () {
+    const pairs = [
+      ['0R', 'TR'],
+      ['KRYNS', 'HFNS'],
+      ['JKLS', 'TTLS'],
+      ['FLKRS', 'FLTRS'],
+    ];
+    for (final pair in pairs) {
+      expect(
+        Levenshtein.soundDistance(pair[0], pair[1]),
+        lessThanOrEqualTo(Levenshtein.distance(pair[0], pair[1])),
+      );
+    }
+  });
 }

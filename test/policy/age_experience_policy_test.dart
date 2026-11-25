@@ -37,4 +37,22 @@ void main() {
       lessThan(const ListenerPolicy().motion.effectCount),
     );
   });
+
+  // ── Story text for each age (decision 040) ──
+  test('readers get 22-25 easy words per page', () {
+    final rule = const ReaderPolicy().storyTextRule;
+
+    expect(rule, contains('2 or 3 short sentences'));
+    expect(rule, contains('22 to 25 words'));
+    expect(rule, contains('reads every page aloud'));
+    expect(rule, contains('Avoid long or hard words'));
+  });
+
+  test('listeners get 22-25 simple words per page and a repeated line', () {
+    final rule = const ListenerPolicy().storyTextRule;
+
+    expect(rule, contains('2 or 3 short sentences'));
+    expect(rule, contains('22 to 25 words'));
+    expect(rule, contains('repeat'));
+  });
 }

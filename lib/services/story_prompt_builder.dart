@@ -2,6 +2,7 @@ import '../app/app_config.dart';
 import '../data/models/motion_directive.dart';
 import '../data/models/child_profile.dart';
 import '../data/models/story_prompt.dart';
+import '../policy/age_experience_policy.dart';
 
 /// Builds safe, redacted story prompts (FR-STORY-08, CLAUDE.md §8). Pure Dart.
 class StoryPromptBuilder {
@@ -10,8 +11,8 @@ class StoryPromptBuilder {
       'You write warm, gentle picture-book stories for children aged 2 to 7. '
       'Write exactly ${AppConfig.scenesPerStory} pages, page_1 to '
       'page_${AppConfig.scenesPerStory}; each page has its own picture. '
-      'Each page has 2 or 3 complete sentences, 20 to 40 words in total, '
-      'in simple words a 5-year-old can follow and no rare words. '
+      'Every page follows the page text rule in the request: its length, '
+      'its sentence length and its easy words. '
       'The pages tell ONE connected little adventure, and each page follows '
       'from the page before: '
       'pages 1-2: meet the hero in one clear place, show what the hero loves '
@@ -117,6 +118,7 @@ class StoryPromptBuilder {
       language: child.language,
       buddyName: buddyName,
       buddyAnimal: buddyAnimal,
+      ageGroup: child.ageGroup,
     );
   }
 
@@ -138,6 +140,9 @@ class StoryPromptBuilder {
     if (prompt.behaviour.isNotEmpty) {
       lines.add('Situation: ${prompt.behaviour}');
     }
+    lines.add(
+      'Page text: ${AgeExperiencePolicy.of(prompt.ageGroup).storyTextRule}',
+    );
     lines.add('Language: English.');
     return lines.join('\n');
   }

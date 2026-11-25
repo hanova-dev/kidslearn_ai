@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kidslearn_ai/core/errors/story_generation_failure.dart';
 import 'package:kidslearn_ai/data/models/story_prompt.dart';
+import 'package:kidslearn_ai/data/models/age_group.dart';
 import 'package:kidslearn_ai/services/groq_story_generator.dart';
 import 'package:kidslearn_ai/services/story_prompt_builder.dart';
 
@@ -14,6 +15,7 @@ const prompt = StoryPrompt(
   language: 'en',
   buddyName: 'Mango',
   buddyAnimal: 'fox',
+  ageGroup: AgeGroup.listener,
 );
 
 /// A Groq-style answer whose message content is the story JSON as text.
