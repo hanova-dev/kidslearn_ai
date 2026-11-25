@@ -14,5 +14,5 @@
 **Alternatives:** Whisper hint only (child swaps stay red); lowering CORRECT to 0.65 (clearly wrong words turn green more often).
 
 **Consequences:**
-- Same child after the fix, 6 pages: 65 of 66 words green, 1 amber, 0 red ("Mando" → 0.83, green). Wrong words stay red ("run" for "jump" 0.17).
+- Same child after the fix, 6 pages: 65 of 66 words green, 1 amber, 0 red ("Mando" → 0.83, green). Wrong words stay red ("run" for "jump" 0.00).
 - The hint biases Whisper toward the page words, so a mumbled word may be heard as correct more often; a skipped word is still red. Scoring speed is still far below 300 ms. 15 new tests; 3 old examples changed.
