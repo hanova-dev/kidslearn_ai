@@ -1,6 +1,6 @@
 # 042 — Favourite character as the story's hero; a code map for the viva
 
-- **Date:** 2026-11-27 · **Status:** Accepted (supervisor request; team choices 27 Nov) · **FR:** FR-STORY-01, FR-STORY-02, FR-STORY-06, FR-STORY-08, new FR-STORY-09 · not in SRS 12.6 (added at the supervisor's request)
+- **Date:** 2026-11-27 · **Status:** Accepted (supervisor request; team choices 27 Nov) · **FR:** FR-STORY-01, FR-STORY-02, FR-STORY-06, FR-STORY-08, new FR-STORY-10 · not in SRS 12.6 (added at the supervisor's request) · renumbered from FR-STORY-09 on 28 Nov, because SRS v1.2 already uses FR-STORY-09 for the safety classifier
 
 **Context:**
 - The supervisor asked for two things: (1) children have favourite cartoon characters, so the parent should be able to pick one on Create story (at least 15); (2) we must be able to show the code of any screen, button or function quickly in the viva.
