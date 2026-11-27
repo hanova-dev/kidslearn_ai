@@ -67,6 +67,46 @@ void main() {
     expect(story.approved, isFalse);
   });
 
+  test(
+    'the favourite character is saved and read back (decision 042)',
+    () async {
+      final draft = makeDraft('s1');
+      await repository.saveDraft(
+        Story(
+          id: draft.id,
+          parentId: draft.parentId,
+          childId: draft.childId,
+          promptText: draft.promptText,
+          promptValue: draft.promptValue,
+          title: '',
+          moralValue: '',
+          language: 'en',
+          characterSheet: '',
+          seed: 42,
+          status: StoryStatus.draft,
+          approved: false,
+          createdAt: draft.createdAt,
+          favouriteCharacter: 'Doraemon',
+        ),
+      );
+
+      final story = await repository.getStory('s1');
+
+      expect(story!.favouriteCharacter, 'Doraemon');
+    },
+  );
+
+  test(
+    'a story saved without a favourite character reads back empty',
+    () async {
+      await repository.saveDraft(makeDraft('s2'));
+
+      final story = await repository.getStory('s2');
+
+      expect(story!.favouriteCharacter, '');
+    },
+  );
+
   test('saveDraft refuses a story that is not DRAFT', () async {
     final notDraft = Story.fromMap({
       ...makeDraft('s2').toMap(),

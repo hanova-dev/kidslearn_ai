@@ -5,8 +5,9 @@ import 'package:sqflite/sqflite.dart';
 class AppDatabase {
   static const String fileName = 'kidslearn.db';
 
-  /// 1 = child_profiles; 2 = + stories and scenes; 3 = + reading_sessions; 4 = + scenes.motion_json.
-  static const int version = 4;
+  /// 1 = child_profiles; 2 = + stories and scenes; 3 = + reading_sessions; 4 = + scenes.motion_json;
+  /// 5 = + stories.favourite_character.
+  static const int version = 5;
 
   /// Opens (or creates) kidslearn.db in the app's private documents folder.
   static Future<Database> open() async {
@@ -25,6 +26,7 @@ class AppDatabase {
     await createStoryTables(db);
     await createReadingSessionsTable(db);
     await addSceneMotionColumn(db);
+    await addFavouriteCharacterColumn(db);
   }
 
   /// Runs on a phone that has an older database file; keeps existing rows.
@@ -41,6 +43,9 @@ class AppDatabase {
     }
     if (oldVersion < 4) {
       await addSceneMotionColumn(db);
+    }
+    if (oldVersion < 5) {
+      await addFavouriteCharacterColumn(db);
     }
   }
 
@@ -115,5 +120,13 @@ class AppDatabase {
   /// Old rows get NULL, which the app reads as the calm motion.
   static Future<void> addSceneMotionColumn(Database db) async {
     await db.execute('ALTER TABLE scenes ADD COLUMN motion_json TEXT');
+  }
+
+  // ── Version 5: the child's favourite character on stories (decision 042) ──
+  /// Old stories get '' (no favourite character).
+  static Future<void> addFavouriteCharacterColumn(Database db) async {
+    await db.execute(
+      "ALTER TABLE stories ADD COLUMN favourite_character TEXT NOT NULL DEFAULT ''",
+    );
   }
 }

@@ -16,6 +16,7 @@ class Story {
     required this.status,
     required this.approved,
     required this.createdAt,
+    this.favouriteCharacter = '',
   });
 
   final String id;
@@ -42,6 +43,9 @@ class Story {
   final bool approved;
   final DateTime createdAt;
 
+  /// A famous character who is the story's hero, e.g. 'Doraemon'; empty when the buddy is the hero (decision 042).
+  final String favouriteCharacter;
+
   // ── To SQLite row ──
   /// Converts this story to a map whose keys are the SQLite column names.
   Map<String, Object> toMap() {
@@ -59,6 +63,7 @@ class Story {
       'status': status.dbValue,
       'approved': approved ? 1 : 0,
       'created_at': createdAt.millisecondsSinceEpoch,
+      'favourite_character': favouriteCharacter,
     };
   }
 
@@ -79,6 +84,7 @@ class Story {
       status: StoryStatus.fromDbValue(map['status'] as String),
       approved: map['approved'] == 1,
       createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
+      favouriteCharacter: map['favourite_character'] as String? ?? '',
     );
   }
 }

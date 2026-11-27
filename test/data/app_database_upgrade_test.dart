@@ -168,11 +168,62 @@ void main() {
       final scenes = await db.query('scenes');
       await db.close();
 
-      expect(AppDatabase.version, 4);
       expect(scenes.length, 1);
       expect(scenes.first['image_path'], '/files/s1-scene-1.jpg');
       expect(scenes.first.containsKey('motion_json'), isTrue);
       expect(scenes.first['motion_json'], isNull);
     },
   );
+
+  // ── A phone with the version-4 database keeps its stories (decision 042) ──
+  test('upgrading from version 4 adds stories.favourite_character and keeps stories', () async {
+    final folder = Directory.systemTemp.createTempSync('kidslearn_db_');
+    final path = '${folder.path}/kidslearn.db';
+    addTearDown(() => folder.deleteSync(recursive: true));
+
+    var db = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 4,
+        onCreate: (db, version) async {
+          await AppDatabase.createChildProfilesTable(db);
+          await AppDatabase.createStoryTables(db);
+          await AppDatabase.createReadingSessionsTable(db);
+          await AppDatabase.addSceneMotionColumn(db);
+        },
+      ),
+    );
+    await db.insert('stories', {
+      'story_id': 's1',
+      'parent_id': 'parent-1',
+      'child_id': 'child-1',
+      'prompt_text': '',
+      'prompt_value': 'Sharing',
+      'title': 'Mango Shares',
+      'moral_value': '',
+      'language': 'en',
+      'character_sheet': '',
+      'seed': 1,
+      'status': 'READY',
+      'approved': 1,
+      'created_at': 1,
+    });
+    await db.close();
+
+    db = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: AppDatabase.version,
+        onCreate: AppDatabase.createTables,
+        onUpgrade: AppDatabase.upgradeTables,
+      ),
+    );
+    final stories = await db.query('stories');
+    await db.close();
+
+    expect(AppDatabase.version, 5);
+    expect(stories.length, 1);
+    expect(stories.first['title'], 'Mango Shares');
+    expect(stories.first['favourite_character'], '');
+  });
 }

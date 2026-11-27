@@ -5,7 +5,7 @@ import '../../../core/constants/buddies.dart';
 import '../../../core/widgets/buddy_face.dart';
 import '../controllers/path_node.dart';
 import 'path_node_button.dart';
-import 'path_road.dart';
+import 'path_road_painter.dart';
 
 /// The scrolling path: road, story circles, the buddy and "Tap to play!" next to the current story.
 class PathMapView extends StatelessWidget {

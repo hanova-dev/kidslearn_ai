@@ -1,4 +1,5 @@
 import '../app/app_config.dart';
+import '../core/constants/favourite_characters.dart';
 import '../data/models/motion_directive.dart';
 import '../data/models/child_profile.dart';
 import '../data/models/story_prompt.dart';
@@ -33,8 +34,16 @@ class StoryPromptBuilder {
       'Use joining words such as but, so, then and because, and let the '
       'characters speak: many pages may have a short line of speech in '
       'quotation marks. '
-      'The hero is the buddy named in the request and is always the same animal; '
-      'call the hero by name on page 1 and often after. '
+      'The hero is the character named as Hero in the request and is always '
+      'the same; call the hero by name on page 1 and often after. '
+      'If the hero is a famous cartoon character, keep them kind and gentle, '
+      'and never copy lines, songs or catchphrases from their show; the hero '
+      'may be a person, a robot or an animal. '
+      "If the request gives the hero's look, copy the hero's look word for "
+      "word into the hero's character_sheet line, starting with a short label "
+      'from that look (for example "The blue robot cat: a round blue robot '
+      'cat with ..."), and in every image_prompt call the hero by that label, '
+      'never by name. '
       'Add one or two friends; each friend is a different kind of animal from '
       'the hero and from each other, with a fun, short name you invent '
       '(not Pip or Boo), introduced before they act, and the same on every page. '
@@ -111,29 +120,67 @@ class StoryPromptBuilder {
     required ChildProfile child,
     required String buddyName,
     required String buddyAnimal,
+    String favouriteCharacter = '',
   }) {
+    // ── The hero: the favourite character if one was picked, else the buddy ──
+    var heroName = buddyName;
+    if (favouriteCharacter.isNotEmpty) {
+      heroName = favouriteCharacter;
+    }
     return StoryPrompt(
-      behaviour: redactName(parentText.trim(), child.name, buddyName),
+      behaviour: redactName(parentText.trim(), child.name, heroName),
       value: value,
       language: child.language,
       buddyName: buddyName,
       buddyAnimal: buddyAnimal,
       ageGroup: child.ageGroup,
+      favouriteCharacter: favouriteCharacter,
     );
   }
 
-  // ── Picture prompt text (no buddy name) ──
-  /// Replaces the buddy name with `the <animal>`, so FLUX does not write the name in the picture.
+  // ── Picture prompt text (no hero name) ──
+  /// Replaces the buddy name with `the <animal>` and a famous hero's name with `the hero`,
+  /// so FLUX does not write a name in the picture (decision 021).
   static String imageText(String text, StoryPrompt prompt) {
-    return redactName(text, prompt.buddyName, 'the ${prompt.buddyAnimal}');
+    var result = redactName(
+      text,
+      prompt.buddyName,
+      'the ${prompt.buddyAnimal}',
+    );
+    if (prompt.favouriteCharacter.isNotEmpty) {
+      result = _replaceWord(result, prompt.favouriteCharacter, 'the hero');
+    }
+    return result;
+  }
+
+  // ── The full hero look in the sheet, even if the model shortened it (decision 043) ──
+  /// With a famous hero, the first sheet line (the hero's, as the rules ask) gets the fixed look after its label.
+  static String heroSheet(String characterSheet, StoryPrompt prompt) {
+    final look = FavouriteCharacters.lookOf(prompt.favouriteCharacter);
+    final lines = characterSheet.split('\n');
+    final colon = lines.first.indexOf(':');
+    if (look.isEmpty || colon <= 0) {
+      return characterSheet;
+    }
+    lines[0] = '${lines.first.substring(0, colon)}: $look';
+    return lines.join('\n');
   }
 
   // ── Message text sent to the model ──
   /// The user message: hero, lesson and situation, one per line (empty parts are left out).
   static String userMessage(StoryPrompt prompt) {
-    final lines = <String>[
-      'Hero: ${prompt.buddyName} the ${prompt.buddyAnimal}.',
-    ];
+    final lines = <String>[];
+
+    // ── Hero: the favourite character with its look line, or the buddy (decision 042) ──
+    if (prompt.favouriteCharacter.isNotEmpty) {
+      lines.add('Hero: ${prompt.favouriteCharacter}.');
+      final look = FavouriteCharacters.lookOf(prompt.favouriteCharacter);
+      if (look.isNotEmpty) {
+        lines.add("Hero's look: $look");
+      }
+    } else {
+      lines.add('Hero: ${prompt.buddyName} the ${prompt.buddyAnimal}.');
+    }
     if (prompt.value.isNotEmpty) {
       lines.add('Lesson: ${prompt.value}.');
     }

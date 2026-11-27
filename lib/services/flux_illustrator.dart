@@ -24,10 +24,11 @@ class FluxIllustrator implements IllustrationService {
   /// Wait before retry 1; retry 2 waits twice as long (FR-ILLUS-04).
   final Duration retryDelay;
 
-  // ── Same style text for every scene (FR-ILLUS-01) ──
+  // ── Same style text for every scene (FR-ILLUS-01, decision 043) ──
   static const String styleText =
-      "Children's picture-book illustration, soft warm colours, "
-      'simple rounded shapes, gentle and friendly. '
+      "Children's picture-book cartoon illustration, clean bold outlines, "
+      'flat bright colours, simple rounded shapes, gentle and friendly. '
+      'Every character looks exactly as described, with every detail. '
       'A wordless picture: no writing, letters, titles, labels or signatures.';
 
   /// The API accepts at most this many prompt characters.
@@ -36,6 +37,15 @@ class FluxIllustrator implements IllustrationService {
   // ── Only the characters in this picture (decision 032) ──
   /// The sheet lines ("The fox: …") whose animal is named in [scenePrompt]; the whole sheet if none match.
   static String sheetFor(String scenePrompt, String characterSheet) {
+    final kept = linesFor(scenePrompt, characterSheet);
+    if (kept.isEmpty) {
+      return characterSheet;
+    }
+    return kept.join(' ');
+  }
+
+  /// The sheet lines whose animal is named in [scenePrompt]; empty when none match.
+  static List<String> linesFor(String scenePrompt, String characterSheet) {
     final scene = scenePrompt.toLowerCase();
     final kept = <String>[];
     for (final line in characterSheet.split('\n')) {
@@ -52,17 +62,32 @@ class FluxIllustrator implements IllustrationService {
         kept.add(line.trim());
       }
     }
-    if (kept.isEmpty) {
-      return characterSheet;
+    return kept;
+  }
+
+  // ── "two characters": how many are in the picture, in words up to five ──
+  static String countText(int count) {
+    const words = ['', 'one', 'two', 'three', 'four', 'five'];
+    if (count == 1) {
+      return 'one character';
     }
-    return kept.join(' ');
+    if (count < words.length) {
+      return '${words[count]} characters';
+    }
+    return '$count characters';
   }
 
   // ── Build the full prompt ──
-  /// Style text, then the sheet lines for this picture, then the scene, cut to [maxPromptLength].
+  /// Style text, then the characters for this picture (with how many), then the scene, cut to [maxPromptLength].
   static String buildPrompt(String scenePrompt, String characterSheet) {
-    final characters = sheetFor(scenePrompt, characterSheet);
-    final prompt = '$styleText Characters: $characters Scene: $scenePrompt';
+    final kept = linesFor(scenePrompt, characterSheet);
+    var characters = 'Characters: $characterSheet';
+    if (kept.isNotEmpty) {
+      characters =
+          'Exactly ${countText(kept.length)} in this picture and nobody else: '
+          '${kept.join(' ')}';
+    }
+    final prompt = '$styleText $characters Scene: $scenePrompt';
     if (prompt.length <= maxPromptLength) {
       return prompt;
     }

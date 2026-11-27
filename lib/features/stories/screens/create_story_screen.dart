@@ -8,7 +8,6 @@ import '../../../app/app_colors.dart';
 import '../../../app/app_config.dart';
 import '../../../app/router.dart';
 import '../../../core/constants/app_sizes.dart';
-import '../../../core/constants/story_values.dart';
 import '../../../core/widgets/choice_pill.dart';
 import '../../../core/widgets/field_label.dart';
 import '../../../core/widgets/language_choice.dart';
@@ -16,7 +15,9 @@ import '../../../data/models/child_profile.dart';
 import '../../children/controllers/children_provider.dart';
 import '../controllers/story_creation_controller.dart';
 import '../controllers/story_input_check.dart';
+import 'favourite_character_picker.dart';
 import 'story_info_box.dart';
+import 'story_value_picker.dart';
 
 /// Parent describes a lesson and starts a new story (design p7, FR-STORY-01, FR-STORY-05).
 class CreateStoryScreen extends ConsumerStatefulWidget {
@@ -29,6 +30,7 @@ class CreateStoryScreen extends ConsumerStatefulWidget {
 class _CreateStoryScreenState extends ConsumerState<CreateStoryScreen> {
   final _textController = TextEditingController();
   String _value = '';
+  String _character = '';
   String? _childId;
   String? _message;
 
@@ -52,7 +54,12 @@ class _CreateStoryScreenState extends ConsumerState<CreateStoryScreen> {
     unawaited(
       ref
           .read(storyCreationControllerProvider.notifier)
-          .create(text: _textController.text, value: _value, child: child),
+          .create(
+            text: _textController.text,
+            value: _value,
+            child: child,
+            favouriteCharacter: _character,
+          ),
     );
     context.go(AppRoutes.storyGenerating);
   }
@@ -63,6 +70,11 @@ class _CreateStoryScreenState extends ConsumerState<CreateStoryScreen> {
       _value = _value == value ? '' : value;
       _message = null;
     });
+  }
+
+  // ── Pick a favourite character (tap again to remove it, decision 042) ──
+  void _pickCharacter(String name) {
+    setState(() => _character = _character == name ? '' : name);
   }
 
   @override
@@ -128,18 +140,13 @@ class _CreateStoryScreenState extends ConsumerState<CreateStoryScreen> {
                     const SizedBox(height: 12),
 
                     // ── Or pick a value ──
-                    const FieldLabel('OR PICK A VALUE'),
-                    Wrap(
-                      spacing: AppSizes.parentSpacing,
-                      runSpacing: AppSizes.parentSpacing,
-                      children: [
-                        for (final value in StoryValues.all)
-                          ChoicePill(
-                            label: value,
-                            isSelected: _value == value,
-                            onTap: () => _pickValue(value),
-                          ),
-                      ],
+                    StoryValuePicker(selected: _value, onPick: _pickValue),
+                    const SizedBox(height: 20),
+
+                    // ── Favourite character as the hero (decision 042) ──
+                    FavouriteCharacterPicker(
+                      selected: _character,
+                      onPick: _pickCharacter,
                     ),
                     const SizedBox(height: 20),
 

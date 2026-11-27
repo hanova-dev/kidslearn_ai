@@ -157,6 +157,7 @@ class FakeStoryRepository implements StoryRepository {
       status: status ?? story.status,
       approved: approved ?? story.approved,
       createdAt: story.createdAt,
+      favouriteCharacter: story.favouriteCharacter,
     );
   }
 }

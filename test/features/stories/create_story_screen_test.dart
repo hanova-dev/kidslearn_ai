@@ -50,6 +50,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // ── Favourite character chips (decision 042) ──
+  testWidgets('the parent can pick a favourite character for the story', (
+    tester,
+  ) async {
+    final stories = FakeStoryRepository();
+    final generator = FakeStoryGenerator();
+    await openCreateStory(tester, stories: stories, generator: generator);
+
+    expect(find.text('FAVOURITE CHARACTER AS HERO (OPTIONAL)'), findsOneWidget);
+    await tester.tap(find.text('Sharing'));
+    await tester.ensureVisible(find.text('Doraemon'));
+    await tester.tap(find.text('Doraemon'));
+    await tester.pump();
+    await tester.tap(find.text('Create story'));
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+
+    expect(generator.prompts.single.favouriteCharacter, 'Doraemon');
+  });
+
   // ── Too-short prompt is stopped before any call (FR-STORY-05) ──
   testWidgets('a short prompt shows guidance and calls nothing', (
     tester,

@@ -71,6 +71,43 @@ void main() {
     expect(FluxIllustrator.sheetFor('A fox plays.', sheet), sheet);
   });
 
+  // ── Cleaner, steadier pictures (decision 043) ──
+  test('the prompt says how many characters are in the picture', () {
+    const cast =
+        'The fox: small, orange fur, red scarf.\n'
+        'The bear: big, brown fur, yellow shirt.\n'
+        'The baby fox: tiny, orange fur, pink bow.';
+
+    final prompt = FluxIllustrator.buildPrompt(
+      'The fox rolls a red car to the baby fox in a garden.',
+      cast,
+    );
+
+    expect(
+      prompt,
+      contains('Exactly two characters in this picture and nobody else:'),
+    );
+  });
+
+  test('an old one-sentence sheet keeps the Characters wording', () {
+    final prompt = FluxIllustrator.buildPrompt('A fox plays.', sheet);
+
+    expect(prompt, contains('Characters: $sheet'));
+    expect(prompt, isNot(contains('Exactly')));
+  });
+
+  test('the style asks for clean outlines and exact looks, and no writing', () {
+    expect(FluxIllustrator.styleText, contains('clean bold outlines'));
+    expect(FluxIllustrator.styleText, contains('exactly as described'));
+    expect(FluxIllustrator.styleText, contains('no writing'));
+  });
+
+  test('numbers up to five are written as words', () {
+    expect(FluxIllustrator.countText(1), 'one character');
+    expect(FluxIllustrator.countText(3), 'three characters');
+    expect(FluxIllustrator.countText(7), '7 characters');
+  });
+
   test('a very long prompt is cut to 2048 characters', () {
     final prompt = FluxIllustrator.buildPrompt('a' * 3000, sheet);
 

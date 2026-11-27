@@ -64,6 +64,7 @@ class StoryPreviewController extends AsyncNotifier<StoryPreview> {
       child: preview.child,
       buddyName: buddy.name,
       buddyAnimal: buddy.animal,
+      favouriteCharacter: preview.story.favouriteCharacter,
     );
     try {
       for (final scene in preview.scenes) {

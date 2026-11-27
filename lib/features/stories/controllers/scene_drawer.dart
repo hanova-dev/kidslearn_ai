@@ -34,7 +34,10 @@ class SceneDrawer {
   ) async {
     // ── Keep the buddy name out of the picture prompt (decision 021) ──
     final scenePrompt = StoryPromptBuilder.imageText(scene.imagePrompt, prompt);
-    final sheet = StoryPromptBuilder.imageText(characterSheet, prompt);
+    final sheet = StoryPromptBuilder.imageText(
+      StoryPromptBuilder.heroSheet(characterSheet, prompt),
+      prompt,
+    );
 
     // ── FLUX first, placeholder if FLUX fails (FR-ILLUS-06) ──
     SceneImage image;

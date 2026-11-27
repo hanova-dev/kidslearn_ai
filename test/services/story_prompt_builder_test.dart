@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kidslearn_ai/core/constants/favourite_characters.dart';
 import 'package:kidslearn_ai/data/models/age_group.dart';
 import 'package:kidslearn_ai/data/models/child_profile.dart';
 import 'package:kidslearn_ai/policy/age_experience_policy.dart';
@@ -138,6 +139,120 @@ void main() {
         message,
         contains('Page text: ${const ListenerPolicy().storyTextRule}'),
       );
+    });
+
+    // ── The child's favourite character becomes the hero (decision 042) ──
+    test('a favourite character is the hero, with its look line', () {
+      final prompt = StoryPromptBuilder.build(
+        parentText: '',
+        value: 'Kindness',
+        child: makeChild('Zayan'),
+        buddyName: 'Mango',
+        buddyAnimal: 'fox',
+        favouriteCharacter: 'Doraemon',
+      );
+      final message = StoryPromptBuilder.userMessage(prompt);
+
+      expect(prompt.favouriteCharacter, 'Doraemon');
+      expect(message, contains('Hero: Doraemon.'));
+      expect(
+        message,
+        contains("Hero's look: ${FavouriteCharacters.lookOf('Doraemon')}"),
+      );
+      expect(message, isNot(contains('Mango')));
+    });
+
+    test("the child's name becomes the famous hero's name", () {
+      final prompt = StoryPromptBuilder.build(
+        parentText: 'Zayan will not share his toys',
+        value: '',
+        child: makeChild('Zayan'),
+        buddyName: 'Mango',
+        buddyAnimal: 'fox',
+        favouriteCharacter: 'Pikachu',
+      );
+
+      expect(prompt.behaviour, 'Pikachu will not share his toys');
+    });
+
+    test('no favourite character: the buddy is the hero, as before', () {
+      final prompt = StoryPromptBuilder.build(
+        parentText: '',
+        value: 'Kindness',
+        child: makeChild('Zayan'),
+        buddyName: 'Mango',
+        buddyAnimal: 'fox',
+      );
+      final message = StoryPromptBuilder.userMessage(prompt);
+
+      expect(message, contains('Hero: Mango the fox.'));
+      expect(message, isNot(contains("Hero's look")));
+    });
+
+    test('a famous hero never gets its name into picture text', () {
+      final prompt = StoryPromptBuilder.build(
+        parentText: '',
+        value: 'Kindness',
+        child: makeChild('Zayan'),
+        buddyName: 'Mango',
+        buddyAnimal: 'fox',
+        favouriteCharacter: 'Doraemon',
+      );
+
+      expect(
+        StoryPromptBuilder.imageText('Doraemon waves in the garden.', prompt),
+        'the hero waves in the garden.',
+      );
+    });
+
+    test(
+      'the system prompt keeps a famous hero gentle and unnamed in pictures',
+      () {
+        final rules = StoryPromptBuilder.systemPrompt.toLowerCase();
+
+        expect(rules, contains('famous cartoon character'));
+        expect(rules, contains('never copy lines'));
+        expect(rules, contains("copy the hero's look"));
+      },
+    );
+
+    // ── The full look always reaches FLUX, even if the model shortened it (decision 043) ──
+    test("heroSheet puts the full look into the hero's first sheet line", () {
+      final prompt = StoryPromptBuilder.build(
+        parentText: '',
+        value: 'Kindness',
+        child: makeChild('Zayan'),
+        buddyName: 'Mango',
+        buddyAnimal: 'fox',
+        favouriteCharacter: 'Doraemon',
+      );
+      const sheet =
+          'The blue robot cat: round, blue, red collar.\n'
+          'The yellow duck: small, yellow, blue scarf.';
+
+      final fixed = StoryPromptBuilder.heroSheet(sheet, prompt);
+
+      expect(
+        fixed.split('\n').first,
+        'The blue robot cat: ${FavouriteCharacters.lookOf('Doraemon')}',
+      );
+      expect(
+        fixed.split('\n').last,
+        'The yellow duck: small, yellow, blue scarf.',
+      );
+    });
+
+    test('heroSheet leaves the sheet alone when the buddy is the hero', () {
+      final prompt = StoryPromptBuilder.build(
+        parentText: '',
+        value: 'Kindness',
+        child: makeChild('Zayan'),
+        buddyName: 'Mango',
+        buddyAnimal: 'fox',
+      );
+      const sheet = 'The fox: small, orange, green scarf.';
+
+      expect(StoryPromptBuilder.heroSheet(sheet, prompt), sheet);
     });
 
     test('imageText swaps the buddy name for the animal', () {

@@ -23,10 +23,12 @@ class StoryCreationController extends Notifier<StoryCreation> {
   }
 
   /// Saves a draft for [child], writes the story, then draws every scene.
+  /// [favouriteCharacter] (e.g. 'Doraemon', or '') becomes the hero instead of the buddy (decision 042).
   Future<void> create({
     required String text,
     required String value,
     required ChildProfile child,
+    String favouriteCharacter = '',
   }) async {
     state = const StoryCreation(step: CreationStep.writing);
 
@@ -47,6 +49,7 @@ class StoryCreationController extends Notifier<StoryCreation> {
       status: StoryStatus.draft,
       approved: false,
       createdAt: now,
+      favouriteCharacter: favouriteCharacter,
     );
     try {
       await ref.read(storyRepositoryProvider).saveDraft(draft);
@@ -56,7 +59,7 @@ class StoryCreationController extends Notifier<StoryCreation> {
     }
 
     // ── Build the redacted prompt (no real name) ──
-    _prompt = _buildPrompt(text, value, child);
+    _prompt = _buildPrompt(text, value, child, favouriteCharacter);
     state = StoryCreation(step: CreationStep.writing, story: draft);
     await _writeAndDraw(draft.id);
   }
@@ -80,7 +83,12 @@ class StoryCreationController extends Notifier<StoryCreation> {
       return;
     }
 
-    _prompt = _buildPrompt(story.promptText, story.promptValue, child);
+    _prompt = _buildPrompt(
+      story.promptText,
+      story.promptValue,
+      child,
+      story.favouriteCharacter,
+    );
     await _writeAndDraw(story.id);
   }
 
@@ -123,7 +131,12 @@ class StoryCreationController extends Notifier<StoryCreation> {
   }
 
   // ── Build the redacted prompt from the parent's words ──
-  StoryPrompt _buildPrompt(String text, String value, ChildProfile child) {
+  StoryPrompt _buildPrompt(
+    String text,
+    String value,
+    ChildProfile child,
+    String favouriteCharacter,
+  ) {
     final buddy = Buddies.byId(child.buddyId);
     return StoryPromptBuilder.build(
       parentText: text,
@@ -131,6 +144,7 @@ class StoryCreationController extends Notifier<StoryCreation> {
       child: child,
       buddyName: buddy.name,
       buddyAnimal: buddy.animal,
+      favouriteCharacter: favouriteCharacter,
     );
   }
 

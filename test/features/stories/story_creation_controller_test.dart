@@ -127,6 +127,44 @@ void main() {
     expect(generator.prompts.single.buddyAnimal, 'fox');
   });
 
+  // ── Favourite character (decision 042) ──
+  test(
+    'the favourite character is saved and sent to the story model',
+    () async {
+      final generator = FakeStoryGenerator();
+      final container = makeContainer(generator);
+      await container
+          .read(storyCreationControllerProvider.notifier)
+          .create(
+            text: '',
+            value: 'Sharing',
+            child: zayan,
+            favouriteCharacter: 'Doraemon',
+          );
+
+      expect(generator.prompts.single.favouriteCharacter, 'Doraemon');
+      expect(stories.stories.values.single.favouriteCharacter, 'Doraemon');
+    },
+  );
+
+  test('a new version keeps the same favourite character', () async {
+    final generator = FakeStoryGenerator();
+    final container = makeContainer(generator);
+    final controller = container.read(storyCreationControllerProvider.notifier);
+    await controller.create(
+      text: '',
+      value: 'Sharing',
+      child: zayan,
+      favouriteCharacter: 'Pikachu',
+    );
+    final story = stories.stories.values.single;
+
+    await controller.regenerate(story, zayan);
+
+    expect(generator.prompts.length, 2);
+    expect(generator.prompts.last.favouriteCharacter, 'Pikachu');
+  });
+
   // ── Buddy name is kept out of picture prompts (FLUX writes names) ──
   test('the picture prompt says "the fox", not the buddy name', () async {
     final flux = FakeIllustrator();
