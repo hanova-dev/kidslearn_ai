@@ -1,0 +1,15 @@
+@startuml state_reader
+!include style.iuml
+!pragma layout smetana
+[*] --> Ready : page opens
+Ready --> Starting : tap mic
+Starting --> Listening : microphone on
+Starting --> Ready : permission denied
+Listening --> Checking : tap stop
+Listening --> Ready : leave screen
+Checking --> Checked : words scored
+Checking --> Ready : nothing heard
+Checked --> Starting : Read again
+Checked --> Ready : Next page
+Checked --> [*] : last page done
+@enduml

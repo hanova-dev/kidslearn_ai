@@ -1,0 +1,26 @@
+@startuml activity_reading
+!include style.iuml
+start
+:Child taps own face\non Who's reading;
+:Show path map with\napproved stories;
+:Child taps the glowing story;
+if (Age group?) then (2-4)
+  repeat
+    :Move the picture and\nread the page aloud;
+  repeat while (More pages?) is (yes) not (no)
+else (5-7)
+  repeat
+    :Child taps mic, reads\nthe page, taps stop;
+    if (Whisper available?) then (yes)
+      :Groq Whisper\nreturns the text;
+    else (no)
+      :Phone recogniser\nreturns the text;
+    endif
+    :Score each word;
+    :Colour words green,\namber or soft coral;
+  repeat while (More pages?) is (yes) not (no)
+endif
+:Save reading session\nand add stars;
+:Show Story complete;
+stop
+@enduml

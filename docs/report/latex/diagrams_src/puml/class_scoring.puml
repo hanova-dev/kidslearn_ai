@@ -1,0 +1,53 @@
+@startuml class_scoring
+!include style.iuml
+!pragma layout smetana
+hide empty members
+hide circle
+class ReadingController {
+  +startReading(language, hint)
+  +finishReading(sentence, language)
+}
+class PhoneticScorer {
+  +thresholds: Map
+  +scoreSentence(target, spoken, lang)
+  +score(target, spoken, lang)
+}
+class WordAligner {
+  +align(target, spoken, sameWord)
+}
+class DoubleMetaphone {
+  +encode(word): String
+}
+class Levenshtein {
+  +soundDistance(a, b): double
+}
+class ChildSoundSwaps {
+  +isSwap(a, b): bool
+}
+class ScoreResult {
+  +word: String
+  +similarity: double
+  +verdict: Verdict
+}
+enum Verdict {
+  correct
+  nearMiss
+  tryAgain
+}
+abstract class AgeExperiencePolicy <<abstract>> {
+  +readsAloud: bool
+  +touchTarget: double
+  +storyTextRule: String
+}
+class ListenerPolicy
+class ReaderPolicy
+ReadingController --> PhoneticScorer
+PhoneticScorer --> WordAligner
+PhoneticScorer --> DoubleMetaphone
+PhoneticScorer --> Levenshtein
+Levenshtein --> ChildSoundSwaps
+PhoneticScorer ..> "1..*" ScoreResult : creates
+ScoreResult --> Verdict
+AgeExperiencePolicy <|-- ListenerPolicy
+AgeExperiencePolicy <|-- ReaderPolicy
+@enduml

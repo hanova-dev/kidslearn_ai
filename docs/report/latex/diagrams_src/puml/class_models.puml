@@ -1,0 +1,68 @@
+@startuml class_models
+!include style.iuml
+!pragma layout smetana
+hide empty members
+hide circle
+skinparam classAttributeIconSize 0
+class ChildProfile {
+  +id: String
+  +parentId: String
+  +name: String
+  +buddyId: String
+  +ageGroup: AgeGroup
+  +language: String
+  +starBalance: int
+  +readingLevel: int
+  +createdAt: DateTime
+}
+class Story {
+  +id: String
+  +parentId: String
+  +childId: String
+  +promptText: String
+  +promptValue: String
+  +title: String
+  +moralValue: String
+  +characterSheet: String
+  +status: StoryStatus
+  +approved: bool
+  +favouriteCharacter: String
+  +createdAt: DateTime
+}
+class Scene {
+  +id: String
+  +storyId: String
+  +sequenceNumber: int
+  +text: String
+  +imagePrompt: String
+  +imagePath: String
+  +imageSource: String
+  +motion: MotionDirective
+}
+class ReadingSession {
+  +id: String
+  +childId: String
+  +storyId: String
+  +mode: String
+  +wordsRead: int
+  +starsEarned: int
+  +lastModified: DateTime
+}
+enum StoryStatus {
+  draft
+  generating
+  ready
+  failed
+  +canMoveTo(next): bool
+}
+enum AgeGroup {
+  listener
+  reader
+}
+ChildProfile "1" -- "0..*" Story : has
+Story "1" *-- "12" Scene : pages
+ChildProfile "1" -- "0..*" ReadingSession : reads
+Story "1" -- "0..*" ReadingSession : read in
+Story --> StoryStatus
+ChildProfile --> AgeGroup
+@enduml

@@ -1,0 +1,33 @@
+@startuml activity_story
+!include style.iuml
+start
+:Parent opens Create story\n(after the parental gate);
+repeat
+  :Parent types a situation or picks a value,
+  and may pick a favourite character;
+repeat while (Input valid?) is (no) not (yes)
+:Save draft in SQLite (DRAFT);
+:Replace child's real name\nwith the hero's name;
+:Send request to Groq (GENERATING);
+if (Story received?) then (no)
+  :Set FAILED and show Try again;
+  stop
+else (yes)
+  :Save title, character sheet\nand 12 pages;
+endif
+repeat
+  :Ask FLUX to draw the next page;
+  if (Picture received?) then (yes)
+    :Save picture file;
+  else (no)
+    :Save placeholder picture;
+  endif
+repeat while (More pages?) is (yes) not (no)
+:Set READY and open Story preview;
+if (Parent approves?) then (yes)
+  :Story appears on the\nchild's path map;
+else (no)
+  :Make a new version\nor delete the story;
+endif
+stop
+@enduml

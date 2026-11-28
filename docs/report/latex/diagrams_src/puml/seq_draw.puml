@@ -1,0 +1,32 @@
+@startuml seq_draw
+!include style.iuml
+skinparam maxMessageSize 120
+autonumber
+participant ":StoryCreation\nController" as C
+participant ":Scene\nDrawer" as SD
+participant ":Flux\nIllustrator" as F
+participant ":Placeholder\nIllustrator" as PH
+participant ":Story\nRepository" as R
+
+activate C
+loop for each of the 12 pages
+  C -> SD : draw(page, sheet, seed)
+  activate SD
+  SD -> F : renderScene(prompt, sheet, seed)
+  activate F
+  alt picture received
+    F --> SD : SceneImage (FLUX)
+  else error or no quota
+    F --> SD : failure
+    SD -> PH : renderScene(...)
+    activate PH
+    PH --> SD : SceneImage (placeholder)
+    deactivate PH
+  end
+  deactivate F
+  SD -> R : saveSceneImage(id, path, source)
+  SD --> C : done
+  deactivate SD
+end
+deactivate C
+@enduml

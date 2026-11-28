@@ -1,0 +1,26 @@
+@startuml deployment
+!include style.iuml
+!pragma layout smetana
+left to right direction
+node "Android phone (Android 8.0 or later)" as PHONE {
+  artifact "KidsLearn AI app\n(Flutter APK)" as APP
+  database "SQLite\nkidslearn.db" as DB
+  folder "Picture files" as IMG
+  component "Android\ntext-to-speech" as TTS
+  component "Android speech\nrecogniser" as SR
+  component "Microphone" as MIC
+}
+cloud "Internet (HTTPS, free plans)" as NET {
+  node "Groq API\ngpt-oss-120b\nwhisper-large-v3" as GQ
+  node "Cloudflare Workers AI\nFLUX.1 schnell" as CF
+  node "Firebase\nAuthentication" as FB
+}
+APP --> DB
+APP --> IMG
+APP --> TTS
+APP --> SR
+APP --> MIC
+APP --> GQ : story request,\naudio
+APP --> CF : picture prompt
+APP --> FB : email and\npassword
+@enduml

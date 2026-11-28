@@ -1,0 +1,28 @@
+@startuml router_guard
+!include style.iuml
+!pragma useVerticalIf on
+start
+:A screen is requested;
+if (Splash screen?) then (yes)
+  :Open it;
+elseif (Parent not signed in?) then (yes)
+  if (Log in screen?) then (yes)
+    :Open it;
+  else (no)
+    :Go to Log in;
+  endif
+elseif (Log in screen?) then (yes)
+  if (Parent unlocked?) then (yes)
+    :Go to Parent home;
+  else (no)
+    :Go to Who's reading;
+  endif
+elseif (Parent screen while locked?) then (yes)
+  :Go to Parental gate;
+elseif (Gate screen while unlocked?) then (yes)
+  :Go to Parent home;
+else (no)
+  :Open it;
+endif
+stop
+@enduml

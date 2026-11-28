@@ -1,0 +1,35 @@
+@startuml class_core
+!include style.iuml
+!pragma layout smetana
+hide empty members
+hide circle
+class StoryCreationController {
+  +create(child, text, value, character)
+  +regenerate(story, child)
+  +retry()
+}
+class StoryPromptBuilder {
+  +systemPrompt: String
+  +build(...): StoryPrompt
+  +redactName(text, name, hero)
+  +imageText(text, prompt)
+  +heroSheet(sheet, prompt)
+}
+class SceneDrawer {
+  +illustrator: IllustrationService
+  +fallback: IllustrationService
+  +draw(scene, sheet, seed)
+}
+interface StoryRepository <<interface>> {
+  +saveDraft(story)
+  +updateStatus(id, status)
+  +saveNarrative(id, narrative)
+  +saveSceneImage(id, path, source)
+}
+class SqliteStoryRepository
+StoryCreationController "1" --> "1" StoryPromptBuilder
+StoryCreationController "1" --> "1" SceneDrawer
+StoryCreationController "1" --> "1" StoryRepository
+SceneDrawer "1" --> "1" StoryRepository
+StoryRepository <|.. SqliteStoryRepository
+@enduml

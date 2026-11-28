@@ -1,0 +1,38 @@
+@startuml seq_story
+!include style.iuml
+skinparam maxMessageSize 120
+autonumber
+actor Parent
+participant ":CreateStory\nScreen" as UI
+participant ":StoryCreation\nController" as C
+participant ":StoryPrompt\nBuilder" as PB
+participant ":Story\nRepository" as R
+participant ":GroqStory\nGenerator" as G
+
+Parent -> UI : tap Create story
+activate UI
+UI -> C : create(child, text, value, character)
+activate C
+C -> R : saveDraft(story) [DRAFT]
+C -> PB : build(...)
+activate PB
+PB --> C : prompt with name replaced
+deactivate PB
+C -> R : updateStatus(GENERATING)
+C -> G : generateNarrative(prompt)
+activate G
+alt answer received
+  G --> C : title, sheet, 12 pages
+  C -> R : saveNarrative(...)
+  C -> C : draw pictures (next figure)
+  C -> R : updateStatus(READY)
+  C --> UI : open Story preview
+else error or no internet
+  G --> C : failure message
+  C -> R : updateStatus(FAILED)
+  C --> UI : show message and Try again
+end
+deactivate G
+deactivate C
+deactivate UI
+@enduml

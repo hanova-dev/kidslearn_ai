@@ -1,0 +1,90 @@
+\chapter{Introduction}
+\thispagestyle{empty}
+\newpage
+\setlength{\parindent}{0pt}
+
+{\centering \Large \bfseries Chapter Overview \par}
+\vspace{1cm}
+
+In this chapter we introduce our project, KidsLearn AI. We explain the problem, the vision of the app, the scope and objectives of this semester, the limitations, the deliverables and how the project is related to our courses. At the end we give our research objectives, research questions and contribution.
+
+\section{Introduction}
+Parents often use stories to teach good habits to their small children, for example sharing toys, saying sorry or going to bed on time. At the same age, children aged 5 to 7 start to learn reading, and they need someone to listen to them while they read aloud. Both of these things need the time of an adult. Also, the books at home are usually not about the problem the parent wants to talk about.
+
+KidsLearn AI is an Android app that helps the parent with both of these things. The parent types one or two sentences about the child, such as ``Zayan doesn't want to share his toys with his baby sister'', or taps a value like Sharing, Honesty, Patience, Kindness or Bedtime. The app sends this to a large language model, which writes a story of 12 pages. Then an image model draws a picture for every page. The parent reads the story first. The parent can approve it, ask for a new version or delete it. Only approved stories are shown to the child.
+
+The child side of the app depends on the age of the child. For a child of 2 to 4 years (we call this group \emph{Listener}), the phone reads each page aloud and the picture moves slowly. For a child of 5 to 7 years (\emph{Reader}), the child taps the microphone button and reads the page aloud. The app changes the voice into text and checks every word. A word becomes green when it is read well, amber when it is close, and soft coral when the child should try again. We never use red, because a small child should not feel punished. When the story is finished, the child gets stars.
+
+We made three important choices in the design. First, the real name of the child is never sent to any online service. It is replaced with the buddy's name or the favourite character's name. Second, every online service has a backup. If pictures cannot be drawn, the app uses a simple placeholder picture, and if the online speech service does not work, the phone's own speech recogniser is used. Third, the app costs nothing to run, because we only use free plans of Groq, Cloudflare and Firebase.
+
+\section{Significance of the Proposed System}
+Our vision statement, written with the keyword template, is given below.
+
+\textit{\textbf{For} parents of children aged 2 to 7 \textbf{who} want short stories about a real problem at home, and who want their child to practise reading aloud, \textbf{the} KidsLearn AI app \textbf{is} an Android storytelling and reading app \textbf{that} writes and draws a 12-page story from one line written by the parent, reads it aloud to small children, and listens to older children while they read and colours each word. \textbf{Unlike} printed books, which are the same for every family, and reading apps with a fixed set of books, \textbf{our product} makes a new story for each child's situation, keeps the child's name and voice private, and still works when the internet or a free limit is not available.}
+
+The app is useful for parents, because they can get a story about their child's problem in about one minute. It is useful for children, because it listens to them patiently and it understands that small children do not say every sound correctly yet. For example, ``wabbit'' for ``rabbit'' is counted as only half a mistake.
+
+\section{Problem Statement}
+\textbf{Why} are we developing this system? Parents want to teach good habits through stories, but normal books are about general situations and not about the problem the family has today. Writing a new story and drawing pictures for it takes a lot of time and skill. Children who are learning to read need an adult who listens and corrects them, and in many homes no one has time for this every day. Some apps listen to children while they read, but they only have a fixed set of books, so a parent cannot ask for a story about a sister and a shared toy. General AI chat tools can write a story, but they are not made for small children. The words are often too difficult, the main character looks different in every picture, and the parent has to type the child's name into an online service. Speech recognisers are mostly trained on adult voices, so they make more mistakes with children's voices. An app that marks a five-year-old wrong for saying ``fink'' instead of ``think'' will discourage a child who is reading well for his or her age.
+
+\textbf{What} problem will the system solve? KidsLearn AI lets a parent make a short, illustrated and age-appropriate story about a value or a situation, check it, and give it to the child. It reads the story aloud to small children and listens to older children while they read. It gives gentle feedback for every word and accepts the normal speech mistakes of young children. It does all this without sending the child's real name, without keeping voice recordings and without any paid service.
+
+\section{Scope and Objectives}
+Our Software Requirements Specification (SRS v1.2) divides the full system into ten modules. For the seventh semester we built about half of it, as planned in Section 12.6 of the SRS. The parent can sign up and log in with email and password using Firebase Authentication. The parent can add one or more children with a name, a buddy animal and an age group. A parental gate with a simple sum protects all parent screens, and the app's router checks it on every screen change. The parent can create a story from a short text or a value and can choose one of 16 favourite cartoon characters as the hero. The app saves a draft in SQLite before going online and keeps the status of each story as DRAFT, GENERATING, READY or FAILED. The story text is written by the Groq API with the gpt-oss-120b model, and the pictures are drawn by FLUX.1 schnell on Cloudflare Workers AI. If a picture fails, the app uses a placeholder picture drawn in Flutter. The parent can preview, approve, make a new version or delete each story from the story library. On the child side we built the Who's reading screen, a path map of approved stories, a story viewer that reads aloud for Listeners, and Reader Mode for Readers. In Reader Mode the speech is changed into text by Groq Whisper, or by the phone's recogniser as a backup, and then checked by our PhoneticScorer. Stars are saved when a story is finished. We also added a small motion comic feature, which moves the picture slowly and draws effects such as rain and butterflies.
+
+The objectives of our proposed system are six-fold.
+
+\begin{description}[noitemsep,nolistsep,leftmargin=\desclabelwidth]
+	\item[PO1] Let a parent create a 12-page illustrated story from a short text (at least 15 characters) or a value.
+	\item[PO2] Never send the child's real name to any online service.
+	\item[PO3] Keep stories usable when an online service fails, using placeholder pictures and the phone's speech recogniser.
+	\item[PO4] Check a child's reading word by word and give one of three results: CORRECT, NEAR\_MISS or TRY\_AGAIN.
+	\item[PO5] Keep parent screens and child screens separate with a parental gate and parent approval of every story.
+	\item[PO6] Keep the running cost at zero by using only free plans and saving pictures on the phone.
+\end{description}
+
+\section{System Limitations/Constraints}
+\begin{description}[noitemsep,nolistsep,leftmargin=\desclabelwidth]
+	\item[L1] Making a new story needs internet. Reading a saved story does not.
+	\item[L2] The free plans have daily limits. Cloudflare gives 10,000 free ``neurons'' per day, so only a limited number of pictures can be drawn each day.
+	\item[L3] The app works on Android 8.0 or newer. It does not work on iOS.
+	\item[L4] This semester the app works in English only.
+	\item[L5] FLUX draws only from text and cannot copy a picture. So a favourite character is drawn as a similar-looking character and not as the original cartoon.
+	\item[L6] All data is saved on one phone only. If the phone is lost, the stories are lost.
+	\item[L7] The API keys are added to the app when it is built. A public version of the app would need a small server to keep the keys safe.
+	\item[L8] Our Double Metaphone code uses the main rules only, not the full rule set.
+\end{description}
+
+\section{Project Deliverables}
+\begin{itemize}
+	\item An Android app made with Flutter, with 14 screens: Splash, Log in / Sign up, Parental gate, Parent home, Add child, Create story, Story generating, Story preview, Story library, Who's reading, Path map, Story viewer, Reader Mode and Story complete.
+	\item The source code in a private GitHub repository, with 339 automated tests.
+	\item The PhoneticScorer (word alignment, Double Metaphone and Levenshtein distance) written in pure Dart.
+	\item 43 decision records that explain our design choices.
+	\item A code map that shows the file and line of every screen, button and main function.
+	\item This report and a demo on a real Android phone.
+\end{itemize}
+
+\section{Relevance to Course Modules}
+\textbf{Software Requirements Engineering:} we wrote the SRS and used the requirement IDs in our code, tests and commits. \textbf{Software Design and Architecture:} we used a layered architecture with interfaces and adapters. \textbf{Human Computer Interaction:} the child screens use big buttons, fixed button positions and colour, icon and sound together for feedback. \textbf{Data Structures and Algorithms:} the scorer uses dynamic programming for word alignment and for the Levenshtein distance. \textbf{Software Quality Engineering:} we wrote unit tests for the algorithms before the code and used decision tables for the business rules. \textbf{Database Systems:} the app uses SQLite with four tables and upgrades between versions. \textbf{Mobile Application Development:} we used Flutter, Riverpod and go\_router. \textbf{Software Project Management:} we followed a weekly plan and made a git tag after every working version.
+
+\section{Research Objective}
+\begin{itemize}
+\setlength\itemsep{0em}
+  \item To make a scoring method that gives fair word-by-word feedback to young children who read aloud, even when their pronunciation is still developing.
+  \item To check whether free AI services can make short, age-appropriate stories with the same character in every picture, and keep the app working when a service fails.
+\end{itemize}
+
+\section{Research Questions}
+\begin{itemize}
+\setlength\itemsep{0em}
+  \item How can a reading app accept a young child's word as correct when the child cannot say every sound yet, without accepting a wrong word?
+  \item How can the same character look similar in 12 pictures when the image model only takes text?
+  \item How can the child's personal data stay on the phone when the story is written online?
+\end{itemize}
+
+\section{Contribution}
+Our main contribution is a working Android app that is free to run and that brings together three things: stories made for one family's situation, approval by the parent, and reading practice with feedback for every word. In the apps we studied, these are found separately. Our second contribution is the PhoneticScorer. It first matches the spoken words with the words on the page, so a skipped or repeated word does not spoil the result for the other words. Then it compares the sounds of the words and gives half marks for eleven sound mistakes that are normal for young children. Our third contribution is a simple way to keep characters the same in all pictures: the story model writes one fixed description for each character, and we add the same description and the same style text to every picture request.
+
+\section{Chapter Summary}
+In this chapter we introduced KidsLearn AI. It writes and draws short value stories from a parent's text, reads them to small children and listens to older children while they read. We described the problem, the vision, six objectives, eight limitations and the deliverables. In the next chapter we review existing apps and research related to our project.

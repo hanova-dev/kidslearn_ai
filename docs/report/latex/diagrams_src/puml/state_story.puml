@@ -1,0 +1,16 @@
+@startuml state_story
+!include style.iuml
+!pragma layout smetana
+[*] --> DRAFT : parent taps\nCreate story
+DRAFT --> GENERATING : request\nsent to Groq
+DRAFT --> FAILED : error before\nthe request
+GENERATING --> READY : text saved and\n12 pictures drawn
+GENERATING --> FAILED : no internet,\nbad answer,\napp closed
+FAILED --> GENERATING : Try again
+READY --> GENERATING : Make a\nnew version
+READY --> [*] : parent\ndeletes story
+note bottom of READY
+  Only READY stories that the
+  parent approved reach the child.
+end note
+@enduml

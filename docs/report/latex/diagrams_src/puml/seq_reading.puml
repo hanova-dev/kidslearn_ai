@@ -1,0 +1,41 @@
+@startuml seq_reading
+!include style.iuml
+skinparam maxMessageSize 120
+autonumber
+actor Child
+participant ":Reader\nScreen" as RS
+participant ":Reading\nController" as RC
+participant ":SpeechToText\nWithFallback" as STT
+participant ":GroqWhisper\nTranscriber" as W
+participant ":DeviceSpeech\nRecognizer" as D
+
+Child -> RS : tap mic
+activate RS
+RS -> RC : startReading(language, page text)
+activate RC
+RC -> STT : startListening(...)
+activate STT
+STT -> W : start recording
+activate W
+Child -> RS : read the page, tap stop
+RS -> RC : finishReading(sentence)
+RC -> STT : stopListening()
+alt Whisper works
+  STT -> W : send audio and hint
+  W --> STT : text (audio deleted)
+else offline or no quota
+  W --> STT : failure
+  STT -> D : listen with the phone
+  activate D
+  D --> STT : text
+  deactivate D
+end
+deactivate W
+STT --> RC : transcript
+deactivate STT
+RC -> RC : score words (next figure)
+RC --> RS : SentenceCheck
+deactivate RC
+RS --> Child : coloured words
+deactivate RS
+@enduml

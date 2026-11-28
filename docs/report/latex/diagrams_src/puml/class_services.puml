@@ -1,0 +1,36 @@
+@startuml class_services
+!include style.iuml
+!pragma layout smetana
+hide empty members
+hide circle
+interface StoryGenerationService <<interface>> {
+  +generateNarrative(prompt): NarrativeResult
+}
+class GroqStoryGenerator {
+  -apiKey: String
+  -modelId: String
+  +generateNarrative(prompt): NarrativeResult
+}
+interface IllustrationService <<interface>> {
+  +renderScene(prompt, sheet, seed): SceneImage
+}
+class FluxIllustrator {
+  +styleText: String
+  +buildPrompt(): String
+}
+class PlaceholderIllustrator {
+  +renderScene(...): SceneImage
+}
+interface TextToSpeechService <<interface>> {
+  +speak(text): bool
+  +stop()
+}
+class DeviceTtsNarrator {
+  +speak(text): bool
+}
+StoryGenerationService <|.. GroqStoryGenerator
+IllustrationService <|.. FluxIllustrator
+IllustrationService <|.. PlaceholderIllustrator
+TextToSpeechService <|.. DeviceTtsNarrator
+StoryGenerationService -[hidden]down- IllustrationService
+@enduml

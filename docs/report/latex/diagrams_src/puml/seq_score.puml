@@ -1,0 +1,36 @@
+@startuml seq_score
+!include style.iuml
+skinparam maxMessageSize 120
+autonumber
+participant ":Reader\nScreen" as RS
+participant ":Reading\nController" as RC
+participant ":Phonetic\nScorer" as PS
+participant ":Word\nAligner" as WA
+participant ":Story\nFinisher" as SF
+
+activate RS
+RS -> RC : finishReading(sentence)
+activate RC
+RC -> PS : scoreSentence(page, transcript)
+activate PS
+PS -> WA : align(words)
+activate WA
+WA --> PS : word pairs
+deactivate WA
+loop for each page word
+  PS -> PS : compare sounds
+  PS -> PS : give verdict
+end
+PS --> RC : one ScoreResult per word
+deactivate PS
+RC --> RS : SentenceCheck
+deactivate RC
+opt after the last page
+  RS -> SF : finish(...)
+  activate SF
+  SF -> SF : save session, add stars
+  SF --> RS : words read, stars
+  deactivate SF
+end
+deactivate RS
+@enduml

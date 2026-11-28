@@ -1,0 +1,35 @@
+@startuml class_speech
+!include style.iuml
+!pragma layout smetana
+hide empty members
+hide circle
+interface SpeechToTextService <<interface>> {
+  +startListening(language, hint)
+  +stopListening(): TranscriptResult
+  +cancel()
+}
+class SpeechToTextWithFallback {
+  +primary: SpeechToTextService
+  +fallback: SpeechToTextService
+}
+class GroqWhisperTranscriber {
+  -recorder: VoiceRecorder
+  +transcribe(path, language)
+}
+class DeviceSpeechRecognizer {
+  +stopListening(): TranscriptResult
+}
+interface VoiceRecorder <<interface>> {
+  +hasPermission(): bool
+  +start()
+  +stop(): String
+}
+class DeviceVoiceRecorder
+SpeechToTextService <|.. SpeechToTextWithFallback
+SpeechToTextService <|.. GroqWhisperTranscriber
+SpeechToTextService <|.. DeviceSpeechRecognizer
+SpeechToTextWithFallback "1" o-- "1" GroqWhisperTranscriber : primary
+SpeechToTextWithFallback "1" o-- "1" DeviceSpeechRecognizer : fallback
+GroqWhisperTranscriber "1" --> "1" VoiceRecorder
+VoiceRecorder <|.. DeviceVoiceRecorder
+@enduml

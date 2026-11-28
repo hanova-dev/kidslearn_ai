@@ -1,0 +1,294 @@
+\chapter{Testing \& Evaluation}
+\thispagestyle{empty}
+\newpage
+
+{\centering \Large \bfseries Chapter Overview \par}
+\vspace{1cm}
+
+In this chapter we explain how we tested KidsLearn AI and what we found. We describe the automated unit tests, the functional tests on the emulator and on a real Pixel 7 phone, the decision tables for the business rules and the integration tests. At the end we give a short evaluation, including a test with a six-year-old child.
+
+\section{Test approach and summary}
+Every module has automated tests written with \texttt{flutter\_test}. For the algorithms of the scorer we wrote the tests first and the code after that. The automated tests never call the real online services. Instead, each service test gives the adapter a fake HTTP client that returns a ready answer, for example a story, a ``busy'' error (HTTP 429) or a broken JSON answer. The database tests use a real SQLite engine on the laptop through \texttt{sqflite\_common\_ffi}. Before every commit, the code analysis (\texttt{flutter analyze}) must show zero issues.
+
+On 27 November 2026 all 339 tests passed, and \texttt{flutter analyze} showed ``No issues found!''. Table~\ref{tab:testcount} shows how the tests are divided over the code.
+
+\begin{table}[H]
+	\centering
+	\caption{Automated tests per folder (27 November 2026)}
+	\label{tab:testcount}
+	\renewcommand{\arraystretch}{1.15}
+	\begin{tabular}{|p{4.2cm}|p{7.4cm}|c|}
+		\hline
+		\textbf{Test folder} & \textbf{What is tested} & \textbf{Tests} \\ \hline
+		algorithms & Scorer, word matching, Levenshtein, Double Metaphone, sound changes, motion and effects & 104 \\ \hline
+		services & Groq story generator, Whisper, FLUX and placeholder pictures, prompt builder, speech backup, phone voice and recogniser & 68 \\ \hline
+		features & Screens and controllers of auth, children, stories and reading & 116 \\ \hline
+		data & Repositories, database upgrade, data classes, story status, picture files & 33 \\ \hline
+		core, app, policy & ChildScaffold, favourite characters, router checks, colours, age policy & 18 \\ \hline
+		\multicolumn{2}{|r|}{\textbf{Total}} & \textbf{339} \\ \hline
+	\end{tabular}
+\end{table}
+
+\section{Unit Testing}
+In unit testing we test one class at a time. For each group below we give the objective and the test cases from our test files. ``Pass'' means that the test passed in the run of 27 November 2026.
+
+Unit Testing 1: Word matching (\texttt{WordAligner})
+
+Testing Objective: To ensure that skipped, extra and repeated words do not change the result of the other words (FR-SCORE-08).
+
+\begin{table}[H]
+	\centering
+	\caption{Unit tests for WordAligner}
+	\renewcommand{\arraystretch}{1.1}
+	\begin{tabular}{|p{6.3cm}|p{6cm}|c|}
+		\hline
+		\textbf{Test case} & \textbf{Expected result} & \textbf{Result} \\ \hline
+		Text with punctuation and extra spaces & Punctuation and extra spaces removed & Pass \\ \hline
+		Same words in the same order & Each word matched one to one & Pass \\ \hline
+		One page word skipped & Skipped word matched with nothing & Pass \\ \hline
+		One extra spoken word & Other matches do not change & Pass \\ \hline
+		A repeated word & Treated as an extra word & Pass \\ \hline
+		A different word in the same place & Matched, not skipped & Pass \\ \hline
+		Nothing spoken & Every page word left alone & Pass \\ \hline
+	\end{tabular}
+\end{table}
+
+Unit Testing 2: Distance with child sound mistakes (\texttt{Levenshtein}, \texttt{ChildSoundSwaps})
+
+Testing Objective: To ensure that the normal distance is correct, that a child sound change costs 0.5, and that other changes still cost 1 (FR-SCORE-02).
+
+\begin{table}[H]
+	\centering
+	\caption{Unit tests for Levenshtein and ChildSoundSwaps}
+	\renewcommand{\arraystretch}{1.1}
+	\begin{tabular}{|p{6.3cm}|p{6cm}|c|}
+		\hline
+		\textbf{Test case} & \textbf{Expected result} & \textbf{Result} \\ \hline
+		Equal texts & Distance 0 & Pass \\ \hline
+		Known textbook examples & Known distances & Pass \\ \hline
+		The two texts in the other order & Same distance & Pass \\ \hline
+		Codes that differ by a child sound change (R and W) & Sound distance 0.5 & Pass \\ \hline
+		Other changes, additions and removals & Still cost 1 & Pass \\ \hline
+		Any two codes & Sound distance never more than the normal distance & Pass \\ \hline
+		``th'' said as t, d, f or s; ``r'' as w or l; ``k'' as t & Found as child sound changes in both directions & Pass \\ \hline
+	\end{tabular}
+\end{table}
+
+Unit Testing 3: Double Metaphone (\texttt{DoubleMetaphone})
+
+Testing Objective: To ensure that each rule of our Double Metaphone code gives the expected sound code (FR-SCORE-01). There are 15 tests, one for each group of rules. For example: PH sounds like F, GH is silent except at the start, C is S before E, I or Y and K otherwise, KN, GN, PN and WR lose the first letter, MB at the end loses the B, double letters count once, and words that sound the same get the same code. All 15 tests pass.
+
+Unit Testing 4: Word results (\texttt{PhoneticScorer})
+
+Testing Objective: To ensure that every word gets the correct result for its similarity (FR-SCORE-03, FR-SCORE-04).
+
+\begin{table}[H]
+	\centering
+	\caption{Unit tests for PhoneticScorer}
+	\renewcommand{\arraystretch}{1.1}
+	\begin{tabular}{|p{6.3cm}|p{6cm}|c|}
+		\hline
+		\textbf{Test case} & \textbf{Expected result} & \textbf{Result} \\ \hline
+		Same sound & Similarity 1.0, CORRECT & Pass \\ \hline
+		Similarity formula & 1 minus distance divided by the longer code & Pass \\ \hline
+		Words with no sound code & Compared as text & Pass \\ \hline
+		``r'' said as ``w'', ``g'' said as ``d'' & Still CORRECT & Pass \\ \hline
+		``da'' for ``the'' (short word) & NEAR\_MISS, not TRY\_AGAIN & Pass \\ \hline
+		A different word & TRY\_AGAIN & Pass \\ \hline
+		English NEAR\_MISS limit & Starts at 0.50 & Pass \\ \hline
+		A skipped word in a sentence & TRY\_AGAIN with similarity 0 & Pass \\ \hline
+		Nothing heard & Every word TRY\_AGAIN & Pass \\ \hline
+		A long sentence (speed test) & Checked in much less than 300 ms & Pass \\ \hline
+	\end{tabular}
+\end{table}
+
+Unit Testing 5: Name replacement and story request (\texttt{StoryPromptBuilder})
+
+Testing Objective: To ensure that the child's real name never appears in a request, and that the hero and the word rules reach the model (FR-STORY-08, FR-STORY-10).
+
+\begin{table}[H]
+	\centering
+	\caption{Unit tests for StoryPromptBuilder}
+	\renewcommand{\arraystretch}{1.1}
+	\begin{tabular}{|p{6.3cm}|p{6cm}|c|}
+		\hline
+		\textbf{Test case} & \textbf{Expected result} & \textbf{Result} \\ \hline
+		``Zayan does not want to share his toys'' & ``Mango does not want to share his toys'' & Pass \\ \hline
+		``zayan and ZAYAN'' & ``Mango and Mango'' & Pass \\ \hline
+		``Zayan's sister'' & ``Mango's sister'' & Pass \\ \hline
+		``Zayana and Zayan'' & ``Zayana and Mango'' & Pass \\ \hline
+		Full name ``Fatima Khan'' & Full name and each part replaced & Pass \\ \hline
+		Full request & Has the buddy, never the real name & Pass \\ \hline
+		Child of 5--7 and child of 2--4 & Each gets its own word rule & Pass \\ \hline
+		Favourite character Doraemon & ``Hero: Doraemon.'' with its look line, no buddy & Pass \\ \hline
+		Child's name with a favourite hero & Replaced by the hero's name & Pass \\ \hline
+		Picture text ``Doraemon waves in the garden.'' & ``the hero waves in the garden.'' & Pass \\ \hline
+	\end{tabular}
+\end{table}
+
+Unit Testing 6: Story input check (\texttt{StoryInputCheck})
+
+Testing Objective: To ensure that too-short or too-long input is stopped before any request (FR-STORY-05). Six tests check that empty text with no value is rejected, short text is rejected even with a value, text over 300 characters is rejected, spaces around the text are not counted, a value alone is accepted, and 15 letters of text with no value is accepted. All six tests pass.
+
+Unit Testing 7: Service adapters with a fake network
+
+Testing Objective: To ensure that each adapter sends the right request and changes every failure into a simple message (FR-STORY-02, FR-ILLUS-01, FR-ILLUS-04, FR-STT-02, FR-STT-04).
+
+\begin{table}[H]
+	\centering
+	\caption{Unit tests for the Groq and FLUX adapters}
+	\renewcommand{\arraystretch}{1.1}
+	\begin{tabular}{|p{2.6cm}|p{5.6cm}|p{4.2cm}|c|}
+		\hline
+		\textbf{Adapter} & \textbf{Test case} & \textbf{Expected result} & \textbf{Result} \\ \hline
+		GroqStory\-Generator & A correct 12-page answer & Story with all 12 pages & Pass \\ \cline{2-4}
+		 & HTTP 429 (busy) & Tried two more times, then ``busy'' message & Pass \\ \cline{2-4}
+		 & HTTP 401 (wrong key) & Not tried again; key problem explained & Pass \\ \cline{2-4}
+		 & Too few pages or broken JSON & ``Incomplete story'' message & Pass \\ \cline{2-4}
+		 & A wrong motion line & Changed to calm motion & Pass \\ \hline
+		GroqWhisper\-Transcriber & Recording sent as a form & Text returned & Pass \\ \cline{2-4}
+		 & Page text as hint & Sent as \texttt{prompt}, cut to fit 224 tokens & Pass \\ \cline{2-4}
+		 & Success and failure & Recording deleted in both cases & Pass \\ \cline{2-4}
+		 & Empty text & Child asked to read again & Pass \\ \hline
+		FluxIllustrator & Prompt content & Style, sheet lines of the characters, 4 steps, no seed & Pass \\ \cline{2-4}
+		 & Very long prompt & Cut to 2048 characters & Pass \\ \cline{2-4}
+		 & Busy answer & Tried again, then works & Pass \\ \cline{2-4}
+		 & Three failed calls & Simple failure message & Pass \\ \cline{2-4}
+		 & Wrong key & Not tried again & Pass \\ \hline
+	\end{tabular}
+\end{table}
+
+\section{Functional Testing}
+We did the functional tests by hand on the Android emulator (Pixel 7a) and, from 18 November, on a real Google Pixel 7 phone. We saved screenshots of every test. Table~\ref{tab:functional} lists the main tests with the date and what we saw.
+
+\begin{longtable}{|p{1.1cm}|p{3.8cm}|p{6.4cm}|p{1.6cm}|}
+	\caption{Functional tests on the emulator and the Pixel 7} \label{tab:functional} \\
+	\hline
+	\textbf{ID} & \textbf{Test} & \textbf{What we saw} & \textbf{Result} \\ \hline
+	\endfirsthead
+	\hline
+	\textbf{ID} & \textbf{Test} & \textbf{What we saw} & \textbf{Result} \\ \hline
+	\endhead
+	FT-01 & Sign up, log out, log in, wrong password (FR-AUTH-01) & Emulator, 28 Oct: the account was made, log out and log in worked, and a wrong password showed a simple message. & Pass \\ \hline
+	FT-02 & Parental gate (FR-AUTH-04) & Emulator, 28 Oct: a wrong answer gave a new sum, and the right answer opened Parent home. & Pass \\ \hline
+	FT-03 & App restart (FR-AUTH-06) & Emulator, 28 Oct: after closing the app by force, it opened on Who's reading, locked and still logged in. & Pass \\ \hline
+	FT-04 & Create story with and without internet (FR-STORY-03, 04) & Emulator, 2 Nov: without internet the story was saved and became FAILED with ``No internet''. With internet, Try again made the same story READY. & Pass \\ \hline
+	FT-05 & Name never sent (FR-STORY-08) & Emulator, 2 Nov: the text ``Sara does not want\ldots'' gave a story about Sky, and ``Sara'' was not found in the title, character sheet or pages. & Pass \\ \hline
+	FT-06 & Placeholder picture (FR-ILLUS-06) & Emulator, 2 Nov: we cut the internet while drawing; all pages got placeholder pictures and the story was still READY. On 3 Nov, Draw pictures again changed 4 placeholders into FLUX pictures. & Pass \\ \hline
+	FT-07 & No text in pictures & Emulator, 3 Nov: after removing names from the picture prompts, none of 6 FLUX pictures had text (before the fix, 3 of 6 had text). & Pass \\ \hline
+	FT-08 & Approve and delete (FR-STORY-07) & Emulator, 3 Nov: Approve saved approved = 1, and Delete removed the story and all its picture files. & Pass \\ \hline
+	FT-09 & Only approved stories for the child (FR-STORY-07) & Emulator, 5 Nov: the path map showed 1 circle, and 3 circles after we approved two more stories. & Pass \\ \hline
+	FT-10 & Recording deleted (FR-STT-04) & Emulator, 11 Nov: no WAV file was left in the cache folder after each reading. & Pass \\ \hline
+	FT-11 & Reading without internet (FR-STT-07, NFR-REL-01) & Pixel 7 in airplane mode, 18 Nov: the first try said ``Let's read that sentence once more''. The second try was checked with the phone's recogniser and stars were added. & Pass \\ \hline
+	FT-12 & Reading by a six-year-old (FR-MODE-05) & Pixel 7, 25 Nov: see Section~\ref{sec:pilot}. & Pass after fix \\ \hline
+	FT-13 & Favourite character as hero (FR-STORY-10) & Pixel 7, 27 Nov: the database was upgraded from version 4 to 5 and all 7 old stories were kept. In ``Pikachu Learns Kindness'' the hero was Pikachu on 7 of 12 pages and the buddy was not used. The hero looked the same on every page. & Pass \\ \hline
+	FT-14 & Night theme & Emulator, 4 to 11 Nov: library, preview, path map, viewer and Reader Mode were checked in night mode. & Pass \\ \hline
+\end{longtable}
+
+\section{Business Rules Testing}
+We used decision tables for the rules that depend on more than one condition. Each column of a table is one rule, and each rule is covered by at least one automated test.
+
+\begin{table}[H]
+	\centering
+	\caption{Decision table: router checks (FR-AUTH-03, FR-AUTH-04)}
+	\renewcommand{\arraystretch}{1.15}
+	\begin{tabular}{|p{4.4cm}|c|c|c|c|c|}
+		\hline
+		\textbf{Condition / Action} & \textbf{R1} & \textbf{R2} & \textbf{R3} & \textbf{R4} & \textbf{R5} \\ \hline
+		Logged in & N & Y & Y & Y & Y \\ \hline
+		Parent area unlocked & -- & N & N & Y & Y \\ \hline
+		Asked for a parent screen & -- & Y & N & Y & -- \\ \hline
+		Asked for the gate screen & -- & N & N & N & Y \\ \hline
+		\textbf{Go to Log in} & X & & & & \\ \hline
+		\textbf{Go to Parental gate} & & X & & & \\ \hline
+		\textbf{Open the screen} & & & X & X & \\ \hline
+		\textbf{Go to Parent home} & & & & & X \\ \hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Decision table: word result for English (FR-SCORE-04)}
+	\renewcommand{\arraystretch}{1.15}
+	\begin{tabular}{|p{4.4cm}|c|c|c|c|}
+		\hline
+		\textbf{Condition / Action} & \textbf{R1} & \textbf{R2} & \textbf{R3} & \textbf{R4} \\ \hline
+		Page word was skipped & Y & N & N & N \\ \hline
+		Similarity $\ge$ 0.80 & -- & Y & N & N \\ \hline
+		Similarity $\ge$ 0.50 & -- & -- & Y & N \\ \hline
+		\textbf{CORRECT (green)} & & X & & \\ \hline
+		\textbf{NEAR\_MISS (amber)} & & & X & \\ \hline
+		\textbf{TRY\_AGAIN (soft coral)} & X & & & X \\ \hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Decision table: stars for one page in Reader Mode (FR-MODE-06)}
+	\renewcommand{\arraystretch}{1.15}
+	\begin{tabular}{|p{6.4cm}|c|c|c|}
+		\hline
+		\textbf{Condition / Action} & \textbf{R1} & \textbf{R2} & \textbf{R3} \\ \hline
+		Words read well $\ge$ 90\% & Y & N & N \\ \hline
+		Words read well $\ge$ 60\% & -- & Y & N \\ \hline
+		\textbf{3 stars} & X & & \\ \hline
+		\textbf{2 stars} & & X & \\ \hline
+		\textbf{1 star} & & & X \\ \hline
+	\end{tabular}
+\end{table}
+
+Read again keeps the best stars for a page, and stars are never taken away. We tested the story status rule (Figure~\ref{fig:state-story}) in the same way: the normal path and Try again are allowed, but skipping GENERATING or going back to DRAFT is not allowed.
+
+\section{Integration Testing}
+Integration tests check that classes work together correctly. Most of these tests use the real controllers and a real SQLite database, with fake online services.
+
+Integration Testing 1: Story creation
+
+Testing Objective: To ensure that \texttt{StoryCreationController}, \texttt{StoryPromptBuilder}, \texttt{SceneDrawer}, the SQLite story repository and the picture file store work together. The tests check the following, and all of them pass:
+\begin{itemize}[noitemsep]
+	\item The story is saved as DRAFT first, then GENERATING, then READY.
+	\item Every page gets a FLUX picture file before the story is READY.
+	\item A failed FLUX page gets the placeholder, and the story still becomes READY.
+	\item The request uses the buddy name, never the child's name.
+	\item A failure marks the story FAILED with a simple message.
+	\item Try again uses the same story and the same request.
+\end{itemize}
+
+Integration Testing 2: Speech with backup
+
+Testing Objective: To ensure that \texttt{SpeechToTextWithFallback} uses Whisper while it works, asks the child to read once more and changes to the phone when Whisper is down, does not change when Whisper only heard nothing, and passes on a problem of the phone recogniser. All tests pass.
+
+Integration Testing 3: Reader Mode screen
+
+Testing Objective: To ensure that the Reader screen, \texttt{ReadingController}, the scorer and the story finisher work together. With a fake speech service, the widget tests check five cases, and all pass:
+\begin{itemize}[noitemsep]
+	\item A child of 5--7 who reads correctly sees every word turn green.
+	\item A skipped word turns soft coral and the phone says it.
+	\item When nothing is heard, the child can simply try again.
+	\item Read again keeps the best stars, and The end saves them.
+	\item Leaving the screen while listening turns the microphone off.
+\end{itemize}
+
+Integration Testing 4: Database upgrade
+
+Testing Objective: To ensure that a phone keeps its stories when the database changes. A test makes a real version 4 database with stories, opens it with the new app code, and checks that the column \texttt{stories.favourite\_character} is added and every story is kept. We saw the same result on the Pixel 7 (FT-13).
+
+Integration Testing 5: Real online services
+
+Testing Objective: To ensure that the adapters also work with the real services. We did these checks by hand, because each one uses some of the free limit.
+\begin{itemize}[noitemsep]
+	\item 28 October: a real Groq call returned a correct story.
+	\item 10 November: a real Whisper call through \texttt{GroqWhisperTranscriber} returned the correct text in 2.1 seconds.
+	\item After we removed names from the picture prompts, a direct FLUX test made 6 pictures, and none of them had text.
+\end{itemize}
+
+\section{Evaluation}
+\label{sec:pilot}
+\textbf{Test with a six-year-old child.} On 25 November 2026 our six-year-old cousin read stories in Reader Mode on the Pixel 7. He read well for his age, but the app marked 7 words soft coral and 10 words amber on 4 pages. Several of these were normal child sound mistakes, such as ``Mando'' for ``Mango''. We made three changes: the page text is now sent to Whisper as a hint, eleven child sound changes cost only half a mistake, and the NEAR\_MISS limit moved from 0.55 to 0.50. In the next test the same child read 6 pages with 0 soft coral words and 1 amber word. This was one child and a few pages, so it shows that the change helped, but it is not a full accuracy study.
+
+\textbf{Story text.} The same test showed that some story words were too hard. After we added the word rule for each age group, a new story for a child of 5 to 7 had 20 to 25 words on each page and only 3 long words in 12 pages. A 12-page story took about 3 seconds to write.
+
+\textbf{Speed.} The scorer took 0.75 ms for one sentence on a laptop, which is far below the 300 ms limit. On 18 November the Pixel 7 drew 5,124 frames with the effects on, and only 1 frame was slow, so the effects were not turned off by mistake.
+
+\section{Chapter Summary}
+KidsLearn AI has 339 automated tests, and all of them passed on 27 November 2026 with zero analysis issues. The unit tests cover the scorer, the name replacement and every service adapter. Fourteen functional tests on the emulator and the Pixel 7 confirmed the main flows, including reading without internet and the placeholder pictures. Decision tables cover the router checks, the word results and the stars. A test with a six-year-old child helped us make the scoring fair for young children. In the next chapter we conclude the report.

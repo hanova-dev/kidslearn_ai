@@ -1,0 +1,71 @@
+\chapter{Literature Review}
+\thispagestyle{empty}
+\newpage
+
+{\centering \Large \bfseries Chapter Overview \par}
+\vspace{1cm}
+
+In this chapter we review some existing reading and storytelling applications and the research that helped us in our design. First we discuss apps that listen to children or tell stories to children. Then we discuss research on speech recognition for children, story and picture generation with AI, the matching algorithms we used, and shared reading. At the end we compare the existing apps with our project in a table.
+
+\section{Project LISTEN Reading Tutor}
+Project LISTEN at Carnegie Mellon University made a Reading Tutor. It shows a story on a computer screen, listens to the child reading aloud with a speech recogniser, and helps when the child has difficulty. Mostow explains how the tutor listens and discusses a difficult balance: the tutor should catch real reading mistakes, but it should not reject words that the child read correctly \cite{mostow2012}. In an evaluation with 131 children of grades 2 and 3, the tutor was compared with human tutors and normal classroom teaching \cite{mostow2003}. The tutor was a desktop program for schools, it used a fixed set of stories and parents had no role in it. From this work we learned that a wrong ``mistake'' is worse for a beginner than a missed one. So our scorer has a middle result, NEAR\_MISS, and gives half marks for normal child sound mistakes. We also send the page text to the speech service as a hint, so it knows which words to expect.
+
+\section{Read Along by Google}
+Read Along is a free Android app by Google. It has a reading buddy called Diya. According to Google's help page, Diya uses text-to-speech and voice recognition to listen to the child and give feedback at the same time \cite{readalong}. The app was first released in India in 2019 with the name Bolo, and it was released worldwide as Read Along in 2020 \cite{readalongblog}. News reports at its launch said it has no ads and no in-app purchases. Read Along is the app most similar to our Reader Mode. But its stories come from a built-in library, so a parent cannot ask for a story about a particular habit, and every child has the same buddy. Our app also has a friendly buddy who listens, and in addition it makes new stories for each family, approved by the parent.
+
+\section{Khan Academy Kids}
+Khan Academy Kids is a free learning app for children aged 2 to 8, with no ads or subscriptions \cite{khankids}. It has books that can be read to the child, and reading and maths activities. Its library is large and made by teachers. But the books are the same for every child. In our review we did not find a feature that writes a new story about a parent's situation, or a feature that checks a child's reading word by word. Our app is for the same age group and also has no ads, but its stories are made for each family.
+
+\section{Oscar Stories}
+Oscar Stories is a commercial app that makes personalised bedtime stories, in which the child, a parent or a pet can be the main character. In 2023, The Decoder reported that the app used GPT-3.5 for the text and Midjourney for the pictures \cite{decoderoscar}. The app is free to download but has in-app purchases. Oscar Stories shows that parents are interested in personalised AI stories. Our app is different in two ways. Oscar puts the child in the story, so personal details are part of the request, while our app replaces the child's name before sending anything. Also, Oscar is a listening app, and we did not find a feature that listens to the child reading.
+
+\section{StoryBuddy}
+StoryBuddy is a research system presented at the CHI 2022 conference. It helps parents make interactive storytelling sessions for their child \cite{storybuddy}. The parent can choose what kind of questions the AI asks during the story and can follow the child's progress. The authors report a user study that supported its usability. StoryBuddy supports our decision to keep the parent in control. In our app the parent writes the situation, chooses the value and approves every story before the child sees it.
+
+\section{Story Generation for Young Children}
+Valentini et al. studied whether popular large language models can write children's stories at the correct reading level \cite{valentini2023}. They report that the models cannot yet keep their words simple enough for younger children. We saw the same problem in our tests, because the first stories had long words that a five-year-old could not read. So we added a page-text rule that depends on the child's age group, for example 22 to 25 simple words per page for children of 5 to 7. We also ask for exactly 12 pages, so the model cannot write one long text.
+
+\section{Same Character in Every Picture}
+A story with 12 pictures must show the same characters on every page. Zhou et al. say that keeping the same content in a series of generated pictures is a big challenge, and they propose a method called StoryDiffusion \cite{storydiffusion}. Their method changes the inside of the image model, which we cannot do. We use FLUX.1 schnell \cite{flux} through Cloudflare Workers AI \cite{cfflux}, which only takes a text prompt. So our method uses the prompt only. The story model writes one fixed description line for each character, called the character sheet. Every picture request starts with the same style text and the sheet lines of the characters on that page. In our tests the hero kept the same colours and clothes on all 12 pages, but small details sometimes changed.
+
+\section{Speech Recognition for Children}
+Whisper is a speech recognition model trained on about 680,000 hours of audio from the internet \cite{whisper}. We use the whisper-large-v3 model through the Groq API. Children's speech is harder to recognise than adult speech. Shivakumar and Georgiou explain that the main reason is that children's voices and ways of speaking change a lot, and there is not much child speech data \cite{shivakumar2020}. Attia et al. showed that preparing the data better and training Whisper on a children's speech dataset (MyST) lowered the word error rate from 13.93\% to 9.11\% for Whisper-Small and from 13.23\% to 8.61\% for Whisper-Medium \cite{kidwhisper}. We cannot train a model on a free plan. Instead, we send the page text to Whisper as a hint and we made our scoring step more forgiving. When Whisper is not available, the app uses the phone's own speech recogniser.
+
+\section{Matching Words by Sound}
+To check whether a spoken word matches the written word, we compare how the two words sound, not how they are spelled. Double Metaphone, published by Lawrence Philips in 2000, changes an English word into a short code of its main sounds, so words that sound the same get the same code \cite{philips2000}. The Levenshtein distance counts the smallest number of letters that must be added, removed or changed to turn one string into another \cite{levenshtein1966}. Our scorer finds the Levenshtein distance between the two sound codes and turns it into a similarity between 0 and 1.
+
+Sound codes alone still mark some normal child speech as wrong. The American Speech-Language-Hearing Association describes some common speech patterns of young children \cite{asha}. In fronting, a back sound like /k/ is replaced by a front sound like /t/, for example ``tat'' for ``cat''. In stopping, a sound like /s/ or /f/ is replaced by a sound like /t/. In gliding, /r/ or /l/ is replaced by /w/ or /j/. ASHA says these patterns usually go away as children grow, that most sounds are learned by age 5, and that gliding can stay until age 6 or 7. We used these patterns to choose eleven sound changes that count as only half a mistake in our scorer.
+
+\section{Shared Reading and Personalised Books}
+A meta-analysis by Mol et al. studied dialogic reading, where the adult asks questions and lets the child talk about the book, and its effect on children's language \cite{mol2008}. Another meta-analysis found that reading books together in early education helps both spoken language and knowledge of print \cite{mol2009}. Research on personalised books is also positive. Kucirkova et al. found that preschool children learned new words better from personalised parts of a book \cite{kucirkova2014words}, and that young children talked more while reading personalised books with an adult \cite{kucirkova2014speech}. These studies support our two child modes: a story read aloud that a parent and a small child can enjoy together, and a reading mode for older children, both with stories made for that child.
+
+\section{Designing for Children and Protecting their Data}
+Druin describes different roles that children can have in designing technology, such as user, tester, informant and design partner \cite{druin2002}. In our project a child took part as a user and tester, and his reading test changed our scoring rules. Children's privacy is also important. The US Children's Online Privacy Protection Rule (COPPA) asks for parents' permission before personal information is collected from children under 13 \cite{coppa}. We follow the same idea: the parent signs up, the child's real name is never sent to the AI services, and the voice recording is deleted right after it is changed into text.
+
+\section{Comparison with Existing Applications}
+Table~\ref{tab:litcompare} shows the main weakness of each application for our goal and how our project solves it.
+
+\begin{table}[H]
+	\centering
+	\caption{Related system analysis with proposed project solution}
+	\label{tab:litcompare}
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabular}{|p{3cm}|p{5.2cm}|p{5.4cm}|}
+		\hline
+		\textbf{Application Name} & \textbf{Weakness} & \textbf{Proposed Project Solution} \\
+		\hline
+		Project LISTEN Reading Tutor & Desktop program for schools; fixed stories; no role for parents. & Runs on an Android phone at home; the parent creates and approves the stories. \\
+		\hline
+		Read Along by Google & Stories come from a built-in library; a parent cannot ask for a story about a particular habit. & Makes a new 12-page story from the parent's text or chosen value. \\
+		\hline
+		Khan Academy Kids & Same books for every child; we found no feature that listens to the child reading aloud. & Reader Mode listens to the child and colours each word. \\
+		\hline
+		Oscar Stories & The child is the main character, so personal details are sent; we found no reading feedback; in-app purchases. & Replaces the child's real name before sending; checks reading aloud; uses free plans only. \\
+		\hline
+		StoryBuddy (research) & A research prototype about asking questions during a story; it is not a reading tutor. & The parent stays in control through approval, and the app adds reading practice. \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\section{Chapter Summary}
+Some existing apps listen to children reading but use a fixed set of books (Project LISTEN, Read Along). Some have a fixed library only (Khan Academy Kids), and some make personalised stories but do not check reading (Oscar Stories). Research shows that speech recognition makes more mistakes with children, that language models often use words that are too hard for young readers, and that keeping the same character in many generated pictures is difficult. Research also supports shared and personalised reading. These findings guided our design. In the next chapter we describe the requirements of our system.

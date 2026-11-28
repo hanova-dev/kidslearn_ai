@@ -1,0 +1,51 @@
+\chapter{Conclusion and Future Work}
+\thispagestyle{empty}
+\newpage
+
+{\centering \Large \bfseries Chapter Overview \par}
+\vspace{1cm}
+
+In this chapter we summarise what we built in the seventh semester, compare it with our objectives from Chapter 1, and describe the work for the eighth semester.
+
+\section{Conclusion}
+Our aim was to help parents teach good habits through stories made for their own child, and to give young children a patient listener while they learn to read. This semester we built about half of the planned system as a working Android app. A parent can sign up, add children, pass the parental gate, make a 12-page story with pictures from one or two sentences, and approve it. A small child can listen to the story while the picture moves, and an older child can read it aloud and see every word coloured.
+
+Table~\ref{tab:objectives} compares our results with the objectives from Section 1.4.
+
+\begin{table}[H]
+	\centering
+	\caption{Objectives and results}
+	\label{tab:objectives}
+	\renewcommand{\arraystretch}{1.15}
+	\begin{tabular}{|p{1.1cm}|p{12.5cm}|}
+		\hline
+		\textbf{Obj.} & \textbf{Result} \\ \hline
+		PO1 & Done. A 12-page story is written in about 3 seconds, and it becomes READY only after all 12 pictures are saved. \\ \hline
+		PO2 & Done. The real name is replaced in every request. Unit tests and an emulator test found no real name in the story or the requests. \\ \hline
+		PO3 & Done. Placeholder pictures and the phone's speech recogniser worked when we cut the internet and in airplane mode on the Pixel 7. \\ \hline
+		PO4 & Done. Each word gets CORRECT, NEAR\_MISS or TRY\_AGAIN, and the scorer needs only 0.75 ms for one sentence on a laptop. \\ \hline
+		PO5 & Done. The router sends every parent screen to the gate, and only approved stories reach the child. \\ \hline
+		PO6 & Done. We use only free plans, and the pictures are saved on the phone. \\ \hline
+	\end{tabular}
+\end{table}
+
+The project also answered our research questions in a practical way. To give fair feedback to a young reader, three things were needed together: matching the words before checking them, comparing sounds instead of spelling, and giving half marks for normal child sound mistakes. With these changes, the child in our test got no soft coral words when he read well. To keep the same character in 12 pictures with a text-only image model, we added the same style text and the same character description to every picture request, although small details can still change. The child's name stays on the phone because one function replaces it before any request is made, and our tests check this.
+
+Some things did not work as we first planned, and we wrote a decision record for each of them. The FLUX API has no seed, so only the text keeps the pictures similar. Cutting characters out of the pictures with an on-device model crashed in our tests, so the motion comic moves the whole picture. A text-only model cannot copy famous cartoon characters exactly, so the favourite characters are drawn as look-alikes. The app now has 339 passing tests, and all main flows were tested on the emulator or on the Pixel 7.
+
+\section{Future Work}
+In the eighth semester we plan to add the remaining parts of our SRS:
+
+\begin{itemize}
+	\item \textbf{Sync and backup:} copy stories, reading sessions and stars to Cloud Firestore, so a parent can use more than one phone and does not lose data.
+	\item \textbf{Progress for parents:} charts of words read, stars and words to practise for each child.
+	\item \textbf{Practice words:} save every NEAR\_MISS and TRY\_AGAIN word in a practice list with a Word practice screen.
+	\item \textbf{Word highlighting:} highlight each word while the phone reads the page aloud, and turn the page automatically.
+	\item \textbf{Rewards:} more ways for children to see and use their stars, without timers or competition.
+	\item \textbf{Urdu:} Urdu stories, Urdu voice and right-to-left screens.
+	\item \textbf{Safety check:} check each story with a free safety model before the parent sees it.
+	\item \textbf{More testing:} measure the speed on a mid-range phone, test speech accuracy with more children (with their parents' permission), and do a usability test with at least three parents.
+\end{itemize}
+
+\section{Chapter Summary}
+KidsLearn AI can now write and draw stories for young children, read them aloud and listen to children while they read, with feedback that accepts normal child speech. All six objectives of this semester were met. In the eighth semester we will add sync, progress charts, practice words, word highlighting, Urdu and more testing.

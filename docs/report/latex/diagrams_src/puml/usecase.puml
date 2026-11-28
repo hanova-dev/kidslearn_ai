@@ -1,0 +1,34 @@
+@startuml usecase
+!include style.iuml
+!pragma layout smetana
+left to right direction
+actor Parent
+actor "Firebase\nAuthentication" as FB <<system>>
+actor "Groq API" as GQ <<system>>
+actor "Cloudflare\nWorkers AI" as CF <<system>>
+rectangle "KidsLearn AI (parent side)" {
+  usecase "Sign up / Log in" as U1
+  usecase "Reset password" as U2
+  usecase "Pass parental gate" as U3
+  usecase "Add child profile" as U4
+  usecase "Create story" as U5
+  usecase "Pick favourite\ncharacter" as U6
+  usecase "Preview story" as U7
+  usecase "Approve, make new\nversion or delete" as U8
+  usecase "Open story library" as U9
+}
+Parent -- U1
+Parent -- U2
+Parent -- U3
+Parent -- U4
+Parent -- U5
+Parent -- U7
+Parent -- U8
+Parent -- U9
+U5 ..> U3 : <<include>>
+U6 ..> U5 : <<extend>>
+U1 -- FB
+U2 -- FB
+U5 -- GQ
+U5 -- CF
+@enduml
