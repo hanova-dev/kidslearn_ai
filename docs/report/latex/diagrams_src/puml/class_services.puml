@@ -32,5 +32,4 @@ StoryGenerationService <|.. GroqStoryGenerator
 IllustrationService <|.. FluxIllustrator
 IllustrationService <|.. PlaceholderIllustrator
 TextToSpeechService <|.. DeviceTtsNarrator
-StoryGenerationService -[hidden]down- IllustrationService
 @enduml

@@ -1,0 +1,54 @@
+@startuml dfd_level1
+!include style.iuml
+!pragma layout smetana
+skinparam usecaseBackgroundColor #FCE4C4
+skinparam usecaseBorderColor #8A5A12
+skinparam usecaseFontStyle bold
+skinparam rectangleBackgroundColor #1F3F5F
+skinparam rectangleFontColor #FFFFFF
+skinparam rectangleBorderColor #1F3F5F
+skinparam DatabaseBackgroundColor #D9EAD3
+skinparam DatabaseBorderColor #38761D
+skinparam defaultFontSize 14
+rectangle "Parent" as PARENT
+rectangle "Child" as CHILD
+rectangle "Firebase\nAuth" as FB
+rectangle "Groq\nAPI" as GQ
+rectangle "Cloudflare\nWorkers AI" as CF
+usecase "1.0\nManage account\nand children" as P1
+usecase "2.0\nWrite story" as P2
+usecase "3.0\nDraw pictures" as P3
+usecase "4.0\nPreview and\napprove" as P4
+usecase "5.0\nRead and\nscore" as P5
+database "D1 Child\nprofiles" as D1
+database "D2 Stories\nand scenes" as D2
+database "D3 Picture\nfiles" as D3
+database "D4 Reading\nsessions" as D4
+
+PARENT --> P1 : log-in and\nchild details
+P1 --> FB : email, password
+FB --> P1 : user ID
+P1 --> D1 : child profile
+PARENT --> P2 : situation or value,\nfavourite character
+D1 --> P2 : name, buddy,\nage group
+P2 --> GQ : story request\n(name hidden)
+GQ --> P2 : title, sheet,\n12 pages
+P2 --> D2 : draft, pages,\nstatus
+D2 --> P3 : picture prompts,\ncharacter sheet
+P3 --> CF : picture prompt
+CF --> P3 : picture
+P3 --> D3 : picture file
+P3 --> D2 : picture path
+D2 --> P4 : story pages
+D3 --> P4 : pictures
+P4 --> PARENT : story preview
+PARENT --> P4 : approve, new\nversion, delete
+P4 --> D2 : approved flag
+D2 --> P5 : approved pages
+CHILD --> P5 : reading voice
+P5 --> GQ : recording +\npage text
+GQ --> P5 : transcript
+P5 --> CHILD : word colours,\nread-aloud voice
+P5 --> D4 : session, words read
+P5 --> D1 : stars
+@enduml

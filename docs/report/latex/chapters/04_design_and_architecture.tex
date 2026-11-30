@@ -5,13 +5,13 @@
 {\centering \Large \bfseries Chapter Overview \par}
 \vspace{1cm}
 
-In this chapter we explain the design of KidsLearn AI. We describe the modules and the architecture, and then the design models: activity, use case, class, sequence and state diagrams. After that we give the data design, the screens and their actions, the main algorithms in pseudocode, the tools we used, the user interface and the deployment. The UML diagrams follow UML 2.5.1 \cite{uml}, and we drew them from our real source code, so the class and method names are the same as in the code.
+This chapter shows how KidsLearn AI is put together. It starts with the modules and the layered architecture, then gives the UML models (activity, use case, class, sequence and state diagrams), the data flow diagrams and the database. The last part covers the screens, the algorithms with a worked example, the tools and the deployment. We drew every diagram from the current source code, following UML 2.5.1 \cite{uml}, so a class or method named in a diagram can be found in the code under the same name.
 
 \section{Modules}
 This semester we built the following modules of the app.
 
 \subsection{Module 1: Account and onboarding (M1)}
-This module handles the parent's account and the children's profiles. It was built by Abdul Wahab.
+Abdul Wahab built this module. It covers everything the parent does before creating a story.
 \begin{description}[noitemsep,nolistsep,leftmargin=\desclabelwidth]
 	\item[FE1] Sign up, log in, log out and password reset with email and password (Firebase Authentication).
 	\item[FE2] Add a child with a name, a buddy animal and an age group.
@@ -21,7 +21,7 @@ This module handles the parent's account and the children's profiles. It was bui
 \end{description}
 
 \subsection{Module 2: Story generation (M2)}
-This module makes the story text. It was built by Muhammad Abdul Hanan.
+Muhammad Abdul Hanan built the story module, which turns the parent's text into a 12-page story.
 \begin{description}[noitemsep,nolistsep,leftmargin=\desclabelwidth]
 	\item[FE1] Create story screen with a text box, five values and 16 favourite characters.
 	\item[FE2] Replace the child's real name before the request is sent.
@@ -31,7 +31,7 @@ This module makes the story text. It was built by Muhammad Abdul Hanan.
 \end{description}
 
 \subsection{Module 3: Illustration (M3)}
-This module draws a picture for every page. It was built by Muhammad Abdul Hanan.
+The picture module (Muhammad Abdul Hanan) runs after the story text is saved.
 \begin{description}[noitemsep,nolistsep,leftmargin=\desclabelwidth]
 	\item[FE1] Draw each page with FLUX.1 schnell using the same style text and character sheet.
 	\item[FE2] Retry a failed picture two times, then use a placeholder picture.
@@ -40,7 +40,7 @@ This module draws a picture for every page. It was built by Muhammad Abdul Hanan
 \end{description}
 
 \subsection{Module 4: Speech-to-text (M4)}
-This module changes the child's voice into text. It was built by Muhammad Abdul Hanan.
+Muhammad Abdul Hanan built the speech module, which records the child and gets the text back.
 \begin{description}[noitemsep,nolistsep,leftmargin=\desclabelwidth]
 	\item[FE1] Record only while the child is reading.
 	\item[FE2] Send the recording to Groq Whisper with the page text as a hint.
@@ -49,7 +49,7 @@ This module changes the child's voice into text. It was built by Muhammad Abdul 
 \end{description}
 
 \subsection{Module 5: PhoneticScorer (M5)}
-This module checks each spoken word. It was built by Muhammad Abdul Hanan.
+The scorer (Muhammad Abdul Hanan) is pure Dart code with no Flutter or network code, so it can be tested alone.
 \begin{description}[noitemsep,nolistsep,leftmargin=\desclabelwidth]
 	\item[FE1] Match the spoken words with the page words.
 	\item[FE2] Change words into Double Metaphone sound codes.
@@ -58,7 +58,7 @@ This module checks each spoken word. It was built by Muhammad Abdul Hanan.
 \end{description}
 
 \subsection{Module 6: Child reading (M6, part)}
-This module has the child's screens. It was built by Abdul Wahab.
+Abdul Wahab built the child's screens, which the child uses after choosing a profile on Who's reading.
 \begin{description}[noitemsep,nolistsep,leftmargin=\desclabelwidth]
 	\item[FE1] Path map with approved stories as circles.
 	\item[FE2] Story viewer that reads each page aloud for children of 2 to 4.
@@ -67,7 +67,7 @@ This module has the child's screens. It was built by Abdul Wahab.
 \end{description}
 
 \subsection{Module 7: Motion comic (M11, extension)}
-This module makes the pictures move. It was built by Muhammad Abdul Hanan.
+The motion comic was added by Muhammad Abdul Hanan in the middle of the semester.
 \begin{description}[noitemsep,nolistsep,leftmargin=\desclabelwidth]
 	\item[FE1] Slow camera movement over each picture, based on a motion line from the story.
 	\item[FE2] Buddy's mouth moves with the spoken words.
@@ -75,7 +75,7 @@ This module makes the pictures move. It was built by Muhammad Abdul Hanan.
 \end{description}
 
 \section{Architectural Design}
-KidsLearn AI uses a layered architecture, shown in Figure~\ref{fig:arch}. The top layer has the screens and the Riverpod controllers, grouped by feature (\texttt{auth}, \texttt{children}, \texttt{stories} and \texttt{reading}). Screens and controllers never use \texttt{http}, Firebase, Groq or Cloudflare code directly. They only call interfaces such as \texttt{StoryGenerationService}, \texttt{IllustrationService}, \texttt{SpeechToTextService} and \texttt{TextToSpeechService}, and the repository interfaces of the data layer. Each interface has one or more adapters, and the file \texttt{app/providers.dart} decides which adapter is used. So if we want to change Groq to another provider, we only write one new adapter class and change one line in \texttt{providers.dart}. The \texttt{algorithms} folder is pure Dart, without Flutter or network code, so the scorer can be tested alone. The age rules are kept in \texttt{AgeExperiencePolicy}.
+The app has five layers, shown in Figure~\ref{fig:arch}. At the top are the screens and their Riverpod controllers, grouped by feature (\texttt{auth}, \texttt{children}, \texttt{stories} and \texttt{reading}). We made one strict rule for this layer: a screen or controller never imports \texttt{http}, Firebase, Groq or Cloudflare code. It calls an interface instead, such as \texttt{StoryGenerationService} or \texttt{SpeechToTextService}, or a repository interface of the data layer, and the file \texttt{app/providers.dart} decides which adapter sits behind each interface. We chose this because we were not sure the free plans would last the whole year. If Groq changes its free plan, we only need to write one new adapter class and change one line in \texttt{providers.dart}. The scorer lives in the \texttt{algorithms} folder as pure Dart, which made it easy to write its tests first, and the age rules are kept together in \texttt{AgeExperiencePolicy}.
 
 \begin{figure}[H]
 	\centering
@@ -84,7 +84,7 @@ KidsLearn AI uses a layered architecture, shown in Figure~\ref{fig:arch}. The to
 	\label{fig:arch}
 \end{figure}
 
-Every online service has a backup in the architecture. \texttt{SceneDrawer} first asks \texttt{FluxIllustrator}, and uses \texttt{PlaceholderIllustrator} if FLUX fails. \texttt{SpeechToTextWithFallback} holds \texttt{GroqWhisperTranscriber} and \texttt{DeviceSpeechRecognizer} and has the same interface, so the reading controller does not need to know which one gave the text. The router (\texttt{router.dart}) checks two things on every screen change: whether the parent is logged in, and whether the parent area is unlocked. Figure~\ref{fig:guard} shows these checks.
+The backups are part of this design. \texttt{SceneDrawer} asks \texttt{FluxIllustrator} for a picture and turns to \texttt{PlaceholderIllustrator} when FLUX fails. \texttt{SpeechToTextWithFallback} holds both \texttt{GroqWhisperTranscriber} and \texttt{DeviceSpeechRecognizer} behind the same interface, so the reading controller does not know, and does not need to know, which of the two produced the text. The parental gate is also part of the architecture rather than of a single screen: the router (\texttt{router.dart}) checks on every screen change whether the parent is logged in and whether the parent area is unlocked (Figure~\ref{fig:guard}).
 
 \begin{figure}[H]
 	\centering
@@ -116,7 +116,7 @@ Figure~\ref{fig:act-story} shows how a parent creates a story. The draft is save
 The use case diagrams of the parent and the child are given in Chapter 3 (Figures~\ref{fig:uc-parent} and \ref{fig:uc-child}), with the details of the two main use cases in Tables~\ref{tab:uc-create} and \ref{tab:uc-read}. The parent has nine use cases, from signing up to the story library. The child has six, and Read aloud includes seeing the word colours.
 
 \subsection{Class Diagram}
-We divided the class diagram into five parts so that each part is readable on a printed page. Figure~\ref{fig:class-services} shows the service interfaces for story text, pictures and voice, with their adapters. Figure~\ref{fig:class-speech} shows the speech-to-text classes: \texttt{SpeechToTextWithFallback} is itself a \texttt{SpeechToTextService} and holds a primary and a backup service. Figure~\ref{fig:class-core} shows the classes that create a story. Figure~\ref{fig:class-scoring} shows the reading and scoring classes and the age policy. Figure~\ref{fig:class-models} shows the data classes and their multiplicities: a child has many stories, and a story has exactly 12 scenes.
+The full class diagram is too large for one page, so we give it in five parts. Figure~\ref{fig:class-services} shows the service interfaces for story text, pictures and voice, with their adapters. Figure~\ref{fig:class-speech} shows the speech-to-text classes: \texttt{SpeechToTextWithFallback} is itself a \texttt{SpeechToTextService} and holds a primary and a backup service. Figure~\ref{fig:class-core} shows the classes that create a story. Figure~\ref{fig:class-scoring} shows the reading and scoring classes and the age policy. Figure~\ref{fig:class-models} shows the data classes and their multiplicities: a child has many stories, and a story has exactly 12 scenes.
 
 \begin{figure}[H]
 	\centering
@@ -202,7 +202,27 @@ Figure~\ref{fig:state-story} shows the status of a story, as written in the code
 \end{figure}
 
 \section{Data Design}
-The app saves all its data on the phone in one SQLite database called \texttt{kidslearn.db}, using the \texttt{sqflite} package. The database is now at version 5. For every new version we wrote an upgrade step, and a test checks that old stories are kept after an upgrade. Pictures are saved as files in the app's folder, and the database only keeps their paths. The parent's account is kept in Firebase Authentication, and no child data is sent there. Figure~\ref{fig:er} shows the four tables and their relations. The column \texttt{parent\_id} keeps the Firebase user ID of the parent.
+All app data stays on the phone in one SQLite database, \texttt{kidslearn.db}, which we use through the \texttt{sqflite} package. The database is at version 5 now. It reached version 5 in steps (child profiles first, then stories and scenes, reading sessions, motion, and finally the favourite character), and for each step we wrote an upgrade that keeps the old rows. A test upgrades a real version 4 database to check this. Pictures are not stored inside the database; they are saved as files in the app's folder, and the database only keeps their paths. The parent's account lives in Firebase Authentication, and no child data is sent there.
+
+\subsection{Data Flow Diagrams}
+Figure~\ref{fig:dfd0} is the context diagram (level 0). It shows the whole app as one process and the data that goes between the app and the five outside entities: the parent, the child, Firebase, Groq and Cloudflare. Figure~\ref{fig:dfd1} opens this process into five processes and four data stores. Two flows are worth looking at in this diagram. The story request leaves process 2.0 only after the child's real name has been replaced, and the child's recording leaves process 5.0 together with the page text, so Whisper knows which words to expect.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\linewidth]{figures/uml/dfd_level0.png}
+	\caption{Data flow diagram, level 0 (context diagram)}
+	\label{fig:dfd0}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{figures/uml/dfd_level1.png}
+	\caption{Data flow diagram, level 1}
+	\label{fig:dfd1}
+\end{figure}
+
+\subsection{Database Tables}
+Figure~\ref{fig:er} shows the four tables and how they are related. The column \texttt{parent\_id} holds the Firebase user ID of the parent, and a story always has exactly 12 scenes.
 
 \begin{figure}[H]
 	\centering
@@ -214,7 +234,7 @@ The app saves all its data on the phone in one SQLite database called \texttt{ki
 \subsection{Data Dictionary}
 Table~\ref{tab:dd} lists the tables in alphabetical order with their columns.
 
-\begin{longtable}{|p{2.5cm}|p{3.8cm}|p{2.1cm}|p{5.0cm}|}
+\begin{longtable}{|p{3.2cm}|p{4.0cm}|p{2.2cm}|p{6.0cm}|}
 	\caption{Data dictionary} \label{tab:dd} \\
 	\hline
 	\textbf{Entity} & \textbf{Attribute} & \textbf{Type} & \textbf{Description} \\ \hline
@@ -288,7 +308,16 @@ The screen images of the running app are given in Section~\ref{sec:ui} (Figures~
 \end{longtable}
 
 \section{Algorithm}
-Below we give the pseudocode of our main algorithms. Algorithm~\ref{alg:score} is the PhoneticScorer, Algorithm~\ref{alg:align} is the word matching, Algorithm~\ref{alg:lev} is the distance with child sound mistakes, and Algorithm~\ref{alg:story} is the story creation.
+The most important algorithm in the project is the PhoneticScorer, which decides the colour of each word the child reads. Before the pseudocode, Figure~\ref{fig:example} follows one real reading through its four steps. The numbers in the figure are not made up for the report; we got them by running our scorer on these exact sentences.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{figures/scoring_example.png}
+	\caption{Worked example of the PhoneticScorer on one reading}
+	\label{fig:example}
+\end{figure}
+
+Algorithm~\ref{alg:score} gives the scorer itself, Algorithm~\ref{alg:align} the word matching it uses, and Algorithm~\ref{alg:lev} the distance with half cost for child sound mistakes. Algorithm~\ref{alg:story} shows the steps of creating one story.
 
 \begin{algorithm}[H]
 \caption{PhoneticScorer.scoreSentence}
@@ -512,4 +541,4 @@ KidsLearn AI is installed on the phone as an Android app (APK). We build it with
 \end{figure}
 
 \section{Chapter Summary}
-KidsLearn AI uses a layered architecture in which screens only talk to interfaces, and one file chooses each adapter and its backup. The UML diagrams show how a story moves from DRAFT to READY, how a page is read and checked, and which classes work together. The data is saved in a SQLite database with four tables on the phone. The main algorithms are the word matching, the Levenshtein distance with child sound mistakes, and the story creation steps. In the next chapter we explain how we tested the app.
+The design keeps every online service behind an interface, with \texttt{providers.dart} as the single place that picks each adapter and its backup. The activity, sequence and state diagrams follow a story from the Create story button to READY, and a page of reading from the microphone to the coloured words. The data flow diagrams show where the child's name is removed and where the page text joins the recording. On the phone, the data sits in four SQLite tables plus the picture files. Chapter 5 describes how we tested this design.

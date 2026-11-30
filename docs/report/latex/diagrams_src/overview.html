@@ -1,0 +1,66 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a}
+  .wrap{width:1000px;padding:14px;box-sizing:border-box}
+  h1{font-size:22px;margin:0 0 10px;text-align:center}
+  .lane{border:2px solid #444;border-radius:12px;padding:12px 12px 14px;margin-bottom:12px}
+  .lane h2{font-size:19px;margin:0 0 10px}
+  .parent{background:#EEF4FB}
+  .child{background:#FDF3E7}
+  .row{display:flex;align-items:stretch;gap:0}
+  .step{flex:1;background:#fff;border:1.6px solid #555;border-radius:8px;padding:8px 7px;font-size:15.5px;line-height:1.3;text-align:center;position:relative}
+  .step b{display:block;font-size:16px;margin-bottom:3px}
+  .num{display:inline-block;width:24px;height:24px;border-radius:12px;background:#2F5D8A;color:#fff;font-weight:bold;font-size:14px;line-height:24px;margin-bottom:4px}
+  .child .num{background:#B5651D}
+  .arr{width:26px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#333}
+  .cloud{display:flex;gap:10px;margin:2px 0 12px}
+  .svc{flex:1;border:1.6px dashed #444;border-radius:20px;background:#F4F4F4;padding:7px;text-align:center;font-size:15px}
+  .svc b{display:block;font-size:15.5px}
+  .down{text-align:center;font-size:15px;color:#333;margin:-4px 0 8px}
+  .split{display:flex;gap:12px}
+  .col{flex:1;border:1.4px solid #888;border-radius:10px;padding:8px;background:#fff}
+  .col h3{font-size:16px;margin:0 0 6px;text-align:center}
+  .w{display:inline-block;padding:1px 6px;border-radius:4px;margin:1px;font-weight:bold}
+  .g{background:#CDEFD5}.a{background:#FBE3B3}.c{background:#F8D2CB}
+</style></head><body><div class="wrap">
+<h1>How KidsLearn AI works</h1>
+<div class="lane parent"><h2>Parent side</h2>
+ <div class="row">
+  <div class="step"><span class="num">1</span><b>Log in</b>Email and password (Firebase)</div><div class="arr">&#8594;</div>
+  <div class="step"><span class="num">2</span><b>Parental gate</b>Answer a sum to open the parent area</div><div class="arr">&#8594;</div>
+  <div class="step"><span class="num">3</span><b>Create story</b>Write a situation or pick a value; may pick a cartoon hero</div><div class="arr">&#8594;</div>
+  <div class="step"><span class="num">4</span><b>Hide the name</b>Child's real name is replaced before sending</div>
+ </div>
+</div>
+<div class="cloud">
+  <div class="svc"><b>Groq API (gpt-oss-120b)</b>writes title, character sheet and 12 pages (step 5)</div>
+  <div class="svc"><b>Cloudflare Workers AI (FLUX.1 schnell)</b>draws one picture per page; placeholder if it fails (step 6)</div>
+  <div class="svc"><b>Groq API (whisper-large-v3)</b>turns the child's reading into text; phone recogniser if offline (step 11)</div>
+</div>
+<div class="lane parent"><h2>Back on the phone</h2>
+ <div class="row">
+  <div class="step"><span class="num">7</span><b>Save on phone</b>Story, 12 pages and pictures saved in SQLite and files</div><div class="arr">&#8594;</div>
+  <div class="step"><span class="num">8</span><b>Preview</b>Parent reads all 12 pages</div><div class="arr">&#8594;</div>
+  <div class="step"><span class="num">9</span><b>Approve</b>or make a new version, or delete</div><div class="arr">&#8594;</div>
+  <div class="step"><span class="num">10</span><b>Path map</b>Approved story appears for the child</div>
+ </div>
+</div>
+<div class="lane child"><h2>Child side (works without internet after the story is saved)</h2>
+ <div class="split">
+  <div class="col"><h3>Age 2 to 4: Listener</h3>
+   <div class="row">
+    <div class="step"><b>Watch and listen</b>The picture moves slowly and the phone reads the page aloud</div><div class="arr">&#8594;</div>
+    <div class="step"><b>Stars</b>1 star for each page, saved on the phone</div>
+   </div>
+  </div>
+  <div class="col"><h3>Age 5 to 7: Reader</h3>
+   <div class="row">
+    <div class="step"><span class="num">11</span><b>Read aloud</b>Tap mic, read, tap stop; voice becomes text</div><div class="arr">&#8594;</div>
+    <div class="step"><span class="num">12</span><b>Score words</b>PhoneticScorer<br><span class="w g">green</span><span class="w a">amber</span><span class="w c">coral</span></div><div class="arr">&#8594;</div>
+    <div class="step"><span class="num">13</span><b>Stars</b>1 to 3 stars for each page</div>
+   </div>
+  </div>
+ </div>
+</div>
+</div></body></html>

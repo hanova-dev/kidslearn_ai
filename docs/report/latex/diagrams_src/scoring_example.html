@@ -1,0 +1,40 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a}
+  .wrap{width:1000px;padding:14px;box-sizing:border-box}
+  h1{font-size:21px;margin:0 0 4px;text-align:center}
+  .sub{text-align:center;font-size:16px;margin-bottom:12px}
+  .sub span{font-family:Consolas,monospace;background:#F2F2F2;padding:1px 6px;border-radius:4px}
+  .step{border:1.6px solid #555;border-radius:10px;padding:8px 12px 10px;margin-bottom:10px}
+  .step h2{font-size:17px;margin:0 0 8px}
+  .step h2 .n{display:inline-block;width:24px;height:24px;border-radius:12px;background:#2F5D8A;color:#fff;text-align:center;line-height:24px;font-size:14px;margin-right:8px}
+  table{border-collapse:collapse;width:100%;font-size:16px}
+  td,th{border:1.2px solid #777;padding:5px 8px;text-align:center}
+  th{background:#EEF4FB}
+  .mono{font-family:Consolas,monospace}
+  .g{background:#CDEFD5}.a{background:#FBE3B3}.c{background:#F8D2CB}
+  .note{font-size:15px;margin-top:6px}
+</style></head><body><div class="wrap">
+<h1>Worked example: how one reading is scored</h1>
+<div class="sub">Page text: <span>Mango sits at the table</span> &nbsp; Child said (from Whisper): <span>Mando sits the table</span></div>
+
+<div class="step"><h2><span class="n">1</span>Match spoken words with page words (WordAligner)</h2>
+<table><tr><th>Page word</th><td>Mango</td><td>sits</td><td>at</td><td>the</td><td>table</td></tr>
+<tr><th>Spoken word</th><td>Mando</td><td>sits</td><td><i>(skipped)</i></td><td>the</td><td>table</td></tr></table>
+<div class="note">The skipped word "at" does not push "the" and "table" out of place.</div></div>
+
+<div class="step"><h2><span class="n">2</span>Change each word into a sound code (Double Metaphone)</h2>
+<table><tr><th>Page code</th><td class="mono">MNK</td><td class="mono">STS</td><td class="mono">AT</td><td class="mono">0</td><td class="mono">TPL</td></tr>
+<tr><th>Spoken code</th><td class="mono">MNT</td><td class="mono">STS</td><td>none</td><td class="mono">0</td><td class="mono">TPL</td></tr></table></div>
+
+<div class="step"><h2><span class="n">3</span>Distance between codes (Levenshtein, child sound change = 0.5)</h2>
+<table><tr><th>Change</th><td>K &#8594; T (child sound change)</td><td>none</td><td>word missing</td><td>none</td><td>none</td></tr>
+<tr><th>Distance</th><td>0.5</td><td>0</td><td>&#8212;</td><td>0</td><td>0</td></tr>
+<tr><th>Similarity</th><td>1 &#8722; 0.5 / 3 = 0.83</td><td>1.00</td><td>0.00</td><td>1.00</td><td>1.00</td></tr></table></div>
+
+<div class="step"><h2><span class="n">4</span>Result and colour (CORRECT from 0.80, NEAR_MISS from 0.50)</h2>
+<table><tr><th>Word</th><td class="g">Mango</td><td class="g">sits</td><td class="c">at</td><td class="g">the</td><td class="g">table</td></tr>
+<tr><th>Result</th><td class="g">CORRECT</td><td class="g">CORRECT</td><td class="c">TRY_AGAIN</td><td class="g">CORRECT</td><td class="g">CORRECT</td></tr></table>
+<div class="note">Second reading of the same page, "Mando sit at da table": "sit" gives 0.67 and "da" gives 0.50, so both are <span class="a">&nbsp;NEAR_MISS (amber)&nbsp;</span>. Values are from running our PhoneticScorer.</div></div>
+</div></body></html>

@@ -1,0 +1,27 @@
+@startuml dfd_level0
+!include style.iuml
+!pragma layout smetana
+skinparam usecaseBackgroundColor #FCE4C4
+skinparam usecaseBorderColor #8A5A12
+skinparam usecaseFontStyle bold
+skinparam rectangleBackgroundColor #1F3F5F
+skinparam rectangleFontColor #FFFFFF
+skinparam rectangleBorderColor #1F3F5F
+left to right direction
+rectangle "Parent" as PARENT
+rectangle "Child" as CHILD
+rectangle "Firebase\nAuthentication" as FB
+rectangle "Groq API" as GQ
+rectangle "Cloudflare\nWorkers AI" as CF
+usecase "0\nKidsLearn AI\napp" as P0
+PARENT --> P0 : log-in details,\nchild details,\nstory text, approval
+P0 --> PARENT : story preview,\nmessages
+CHILD --> P0 : taps,\nreading voice
+P0 --> CHILD : story, read-aloud voice,\nword colours, stars
+P0 --> FB : email, password
+FB --> P0 : user ID
+P0 --> GQ : story request (no real name),\nrecording + page text
+GQ --> P0 : story JSON,\ntranscript
+P0 --> CF : picture prompt
+CF --> P0 : picture
+@enduml

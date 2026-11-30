@@ -5,7 +5,7 @@
 {\centering \Large \bfseries Chapter Overview \par}
 \vspace{1cm}
 
-In this chapter we describe the users of KidsLearn AI and what the system does for them. We explain the user classes and how we found the requirements. Then we list the functional requirements that we built this semester, in the table format given by the committee, followed by the non-functional requirements and the external interfaces. The requirement IDs are the same as in our SRS v1.2 \cite{srs}, which follows IEEE Std 830 \cite{ieee830}.
+KidsLearn AI has three kinds of users: the parent, a small child who listens and an older child who reads. This chapter describes them and the way we collected the requirements, and then gives the 40 functional requirements built this semester in the committee's table format. The non-functional requirements and the external interfaces come at the end. All requirement IDs are taken from our SRS v1.2 \cite{srs}, which follows IEEE Std 830 \cite{ieee830}, so a reader can trace each table back to the SRS.
 
 \section{User classes and characteristics}
 \begin{table}[H]
@@ -16,7 +16,7 @@ In this chapter we describe the users of KidsLearn AI and what the system does f
 		\hline
 		\textbf{User class} & \textbf{Characteristics} \\
 		\hline
-		Parent & An adult who installs the app, signs up with email and password, adds children, creates and approves stories and manages the story library. The parent can read English and type a short sentence. This is the most important user class. \\
+		Parent & An adult who installs the app, signs up with email and password, adds children, and creates, approves and manages the stories. We assume the parent can read English and type a short sentence. Most of the app's screens are for this user. \\
 		\hline
 		Listener child (2--4 years) & Cannot read yet. Uses big pictures, icons and sound. Opens a story from the path map and listens while the phone reads each page. \\
 		\hline
@@ -30,7 +30,7 @@ In this chapter we describe the users of KidsLearn AI and what the system does f
 \end{table}
 
 \section{Requirement Identifying Technique}
-KidsLearn AI is an interactive app for end users, so we used use cases as our main technique, together with storyboarding. Our storyboard is the screen design document ``KidsLearn AI App Screens v3'' (24 pages), where every screen has a day and a night version. We linked every screen in the storyboard with the requirements it serves. We also improved some requirements after testing with a real child on 25 November 2026, and after our supervisor's review on 27 November 2026, when she asked for the favourite character feature (FR-STORY-10).
+Since KidsLearn AI is an interactive app, we used use cases as the main technique and supported them with a storyboard. The storyboard is our screen design document, ``KidsLearn AI App Screens v3'' (24 pages, each screen in a day and a night version), and for every screen in it we wrote down which requirements it serves. A few requirements changed after the SRS was written, and the Source row of each table says so. Two examples: when a six-year-old tested Reader Mode on 25 November 2026, the scoring turned out to be too strict, so FR-SCORE-02 now gives half marks for child sound mistakes. On 27 November our supervisor asked for the favourite character feature, which became FR-STORY-10.
 
 Figure~\ref{fig:uc-parent} shows the use cases of the parent and Figure~\ref{fig:uc-child} shows the use cases of the child. Tables~\ref{tab:uc-create} and \ref{tab:uc-read} describe the two main use cases in detail.
 
@@ -376,7 +376,7 @@ The functional requirements are grouped by module. Priority High means ``Must'' 
 {FR-MODE-05}{High}
 
 \subsection{Extension M11: Motion comic}
-On 14 November 2026 our team decided to add a small motion comic feature. Table~\ref{tab:motion} lists its requirements. They have a lower priority than M1 to M6.
+The motion comic was not in the original plan. On 14 November 2026, once the reading screens were working, we decided to make the pictures move a little to keep small children interested. Its requirements are smaller, so we list them in one table (Table~\ref{tab:motion}) and give them a lower priority than M1 to M6.
 
 \begin{table}[H]
 	\centering
@@ -462,4 +462,4 @@ The app needs an Android phone with Android 8.0 or newer, a microphone for Reade
 \end{description}
 
 \section{Chapter Summary}
-In this chapter we described the parent and the two child user classes and the use cases of the system. We listed 40 functional requirements in the committee's format and ten requirements of the motion comic. We also listed the non-functional requirements and the external interfaces. In the next chapter we show how we designed the system.
+The 40 functional requirements cover accounts and the parental gate (6), story writing (9), pictures (5), speech-to-text (6), scoring (6) and the child's reading screens (8), and the motion comic adds ten smaller ones. Most of them come straight from SRS v1.2. The changes are marked in the Source rows: the PIN became a sum, stories grew to 12 pages, Whisper gets the page text as a hint, child sound mistakes cost half, and the favourite character was added. The design that implements these requirements is described in Chapter 4.
