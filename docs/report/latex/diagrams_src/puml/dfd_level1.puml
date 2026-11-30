@@ -1,14 +1,16 @@
 @startuml dfd_level1
 !include style.iuml
 !pragma layout smetana
-skinparam usecaseBackgroundColor #FCE4C4
-skinparam usecaseBorderColor #8A5A12
+skinparam usecaseBackgroundColor #FFFFFF
+skinparam usecaseBorderColor #000000
 skinparam usecaseFontStyle bold
-skinparam rectangleBackgroundColor #1F3F5F
-skinparam rectangleFontColor #FFFFFF
-skinparam rectangleBorderColor #1F3F5F
-skinparam DatabaseBackgroundColor #D9EAD3
-skinparam DatabaseBorderColor #38761D
+skinparam rectangleBackgroundColor #FFFFFF
+skinparam rectangleBorderThickness 2.5
+skinparam rectangleFontStyle bold
+skinparam rectangleFontColor #000000
+skinparam rectangleBorderColor #000000
+skinparam DatabaseBackgroundColor #E6E6E6
+skinparam DatabaseBorderColor #000000
 skinparam defaultFontSize 14
 rectangle "Parent" as PARENT
 rectangle "Child" as CHILD
