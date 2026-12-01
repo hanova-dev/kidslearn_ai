@@ -1,0 +1,39 @@
+\clearpage
+\appendix
+\section*{Appendices}
+\addcontentsline{toc}{chapter}{Appendices}
+
+% Keep section, figure and table numbering as A.1, A.2...
+\setcounter{chapter}{1}
+\setcounter{section}{0}
+\setcounter{figure}{0}
+\setcounter{table}{0}
+\renewcommand{\thesection}{A.\arabic{section}}
+\renewcommand{\thefigure}{A.\arabic{figure}}
+\renewcommand{\thetable}{A.\arabic{table}}
+
+\section*{Appendix A}
+\subsection*{Screen Objects and Actions}
+Table~\ref{tab:objects} lists the main objects of every screen in the storyboard (Section~\ref{sec:ui}) and what happens when they are used.
+
+\begin{longtable}{|L{3cm}|L{5cm}|L{7cm}|}
+	\caption{Main screen objects and their actions} \label{tab:objects} \\
+	\hline
+	\textbf{Screen} & \textbf{Object} & \textbf{Action} \\ \hline
+	\endfirsthead
+	\hline
+	\textbf{Screen} & \textbf{Object} & \textbf{Action} \\ \hline
+	\endhead
+	Log in / Sign up & Log in and Sign up tabs, email and password fields, Forgot password & Logs in or creates the account with Firebase, sends a reset email, shows simple error messages. \\ \hline
+	Parental gate & Sum, number pad, OK & A correct answer opens the parent area; a wrong answer shows a new sum. \\ \hline
+	Add child & Name field, buddy faces, age group cards & Saves the child in SQLite. \\ \hline
+	Create story & Text box (0/300), value chips, favourite character chips, child chips, Create story & Checks the input, saves a draft and starts writing the story. \\ \hline
+	Story generating & Progress steps, small pictures, Try again & Shows the writing and drawing progress; tries a FAILED story again. \\ \hline
+	Story preview & Page cards, Approve, Make a new version, Draw pictures again, Delete & Approves, writes again, draws placeholder pages again, or deletes after confirmation. \\ \hline
+	Story library & Child filter chips, story cards with labels & Opens a story; labels show Writing, Drawing, Needs check, Approved or Stopped. \\ \hline
+	Who's reading & Child cards, Grown-ups & Opens the child's path map; Grown-ups opens the parental gate. \\ \hline
+	Path map & Story circles (finished, current, locked) & Opens the current or a finished story; a locked circle says ``Finish the glowing story first!'' \\ \hline
+	Story viewer & Picture, text, speaker, arrows, page dots & Reads the page aloud and moves between pages; ``The end'' opens Story complete. \\ \hline
+	Reader Mode & Microphone and stop buttons, coloured words, message, Read again, Next page & Records the reading, gets the text and checks the words; shows Next page after reading. \\ \hline
+	Story complete & Words read, stars, Next adventure, Read it again & Saves the session and adds the stars. \\ \hline
+\end{longtable}

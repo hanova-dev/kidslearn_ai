@@ -1,0 +1,66 @@
+@startuml domain
+!include style.iuml
+!pragma layout smetana
+hide methods
+hide circle
+skinparam classFontStyle bold
+class Parent {
+  email
+  firebase user ID
+}
+class ChildProfile {
+  name, kept on the phone
+  buddy animal
+  age group
+  star balance
+}
+class Story {
+  title
+  moral value
+  status
+  approved
+}
+class StoryInput {
+  situation text
+  value
+}
+class FavouriteCharacter {
+  name
+  look description
+}
+class CharacterSheet {
+  one line per character
+}
+class Scene {
+  page number 1 to 12
+  text
+  picture prompt
+  motion line
+}
+class Picture {
+  file path
+  source: FLUX or PLACEHOLDER
+}
+class ReadingSession {
+  mode: LISTENER or READER
+  words read
+  stars earned
+}
+class WordResult {
+  page word
+  similarity
+  CORRECT / NEAR_MISS / TRY_AGAIN
+}
+Parent "1" -- "1..*" ChildProfile : adds
+Parent "1" -- "*" Story : approves
+ChildProfile "1" -- "*" Story : is written for
+Story "1" -- "1" StoryInput : made from
+Story "*" -- "0..1" FavouriteCharacter : hero
+Story "1" -- "1" CharacterSheet : has
+Story "1" *-- "12" Scene : has
+Scene "1" -- "1" Picture : shown with
+ChildProfile "1" -- "*" ReadingSession : reads
+ReadingSession "*" -- "1" Story : of
+ReadingSession "1" -- "*" WordResult : checks
+WordResult "*" -- "1" Scene : on page
+@enduml

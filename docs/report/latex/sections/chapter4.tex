@@ -1,14 +1,164 @@
-\chapter{Testing \& Evaluation}
-\thispagestyle{empty}
-\newpage
+We built KidsLearn AI with Flutter and Dart for Android, using Riverpod for state, \texttt{go\_router} for the screens and the parental gate, and \texttt{sqflite} for the database on the phone. Table~\ref{tab:tools} lists the tools and the reason we chose each one. All model IDs are kept in one file, \texttt{lib/app/app\_config.dart}. The API keys are read from \texttt{env/dev.json} when the app is built, and they are never written in the source code. This chapter describes the main algorithms, the external APIs and the testing.
 
-{\centering \Large \bfseries Chapter Overview \par}
-\vspace{1cm}
+\begin{table}[H]
+	\centering
+	\caption{Tools and technologies used in the project}
+	\label{tab:tools}
+	\renewcommand{\arraystretch}{1.15}
+	\begin{tabular}[c]{|L{2.6cm}|L{3.4cm}|L{2.3cm}|L{6.2cm}|}
+		\hline
+		\textbf{Area} & \textbf{Tool} & \textbf{Version} & \textbf{Rationale} \\ \hline
+		\multirow{3}{2.6cm}{Language and framework} & Flutter (stable) & 3.47.8 & One code base and good Android support. \\ \cline{2-4}
+		 & Dart & 3.13.7 & Language of Flutter; the algorithms are pure Dart. \\ \cline{2-4}
+		 & Android SDK & minSdk 26 & Android 8.0 and newer. \\ \hline
+		\multirow{2}{2.6cm}{State and navigation} & flutter\_riverpod & 3.4.3 & One state management approach, without code generation. \\ \cline{2-4}
+		 & go\_router & 18.1.1 & Screen routes with the log-in and parental gate checks. \\ \hline
+		\multirow{2}{2.6cm}{Storage} & sqflite & 2.4.5 & One local database. \\ \cline{2-4}
+		 & path\_provider & 2.1.6 & Folder for the picture files. \\ \hline
+		\multirow{2}{2.6cm}{Accounts} & firebase\_core & 5.1.0 & Firebase set-up. \\ \cline{2-4}
+		 & firebase\_auth & 7.0.1 & Email and password accounts on the free plan. \\ \hline
+		\multirow{4}{2.6cm}{Network and audio} & http & 1.6.0 & Calls to Groq and Cloudflare. \\ \cline{2-4}
+		 & record & 7.1.2 & Records the child's reading as a WAV file. \\ \cline{2-4}
+		 & speech\_to\_text & 7.5.0 & Phone's speech recogniser (backup). \\ \cline{2-4}
+		 & flutter\_tts & 4.2.5 & Reads pages aloud with the phone's voice. \\ \hline
+		\multirow{2}{2.6cm}{Testing} & flutter\_test, flutter\_lints & SDK, 6.0.0 & Unit and widget tests; code analysis with zero issues. \\ \cline{2-4}
+		 & sqflite\_common\_ffi & 2.4.5 & Real SQLite in tests on the laptop. \\ \hline
+		\multirow{2}{2.6cm}{Development} & Android Studio, VS Code & latest & Writing code and running the Android emulator. \\ \cline{2-4}
+		 & Git and GitHub & private repository & Version control, with a tag for every working version. \\ \hline
+		Test device & Google Pixel 7 & Android & Real phone for device tests. \\ \hline
+	\end{tabular}
+\end{table}
 
-We tested KidsLearn AI at two levels. Automated tests run on the laptop and use fake online services, and we also tested the app by hand on the Android emulator and, from 18 November, on a real Pixel 7 phone. This chapter gives the unit tests, the functional tests, the decision tables used for the business rules and the integration tests, in the order of the committee template. The evaluation at the end includes the reading session with a six-year-old that changed our scoring.
+\section{Algorithm Design}
+The most important algorithm in the project is the PhoneticScorer, which decides the colour of each word the child reads. Before the pseudocode, Figure~\ref{fig:example} follows one real reading through its four steps. The numbers in the figure are not made up for the report; we got them by running our scorer on these exact sentences.
 
-\section{Test approach and summary}
-Every module has automated tests written with \texttt{flutter\_test}. For the scorer we wrote the tests first and only then the code, starting with simple cases such as equal words and moving to skipped and repeated words. None of the automated tests call the real online services, partly because each real call would use up the free limit. Each service test gives the adapter a fake HTTP client that returns a prepared answer, for example a story, a ``busy'' error (HTTP 429) or a broken JSON answer. The database tests use a real SQLite engine on the laptop through \texttt{sqflite\_common\_ffi}. Before every commit, the code analysis (\texttt{flutter analyze}) must show zero issues.
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{figures/scoring_example.png}
+	\caption{Worked example of the PhoneticScorer on one reading}
+	\label{fig:example}
+\end{figure}
+
+Algorithm~\ref{alg:score} gives the scorer itself, Algorithm~\ref{alg:align} the word matching it uses, and Algorithm~\ref{alg:lev} the distance with half cost for child sound mistakes. Algorithm~\ref{alg:story} shows the steps of creating one story.
+
+\begin{algorithm}[H]
+\caption{PhoneticScorer.scoreSentence}
+\label{alg:score}
+\begin{algorithmic}[1]
+\Require page sentence $T$, spoken text $S$, language $lang$
+\Ensure one result for every word of $T$
+\State $correctCut \gets threshold[lang]$ \Comment{en 0.80}
+\State $nearCut \gets correctCut - 0.30$ \Comment{en 0.50}
+\State $pairs \gets$ \Call{AlignWords}{words of $T$, words of $S$, $nearCut$}
+\For{each $(t, s)$ in $pairs$}
+    \If{$t$ is empty} \State \textbf{continue} \Comment{extra spoken word}
+    \ElsIf{$s$ is empty} \State add $(t, 0, \text{TRY\_AGAIN})$ \Comment{skipped word}
+    \Else
+        \State $d \gets$ \Call{SoundDistance}{$DM(t)$, $DM(s)$}
+        \State $sim \gets 1 - d / \max(|DM(t)|, |DM(s)|)$
+        \If{$sim \ge correctCut$} \State add $(t, sim, \text{CORRECT})$
+        \ElsIf{$sim \ge nearCut$} \State add $(t, sim, \text{NEAR\_MISS})$
+        \Else \State add $(t, sim, \text{TRY\_AGAIN})$
+        \EndIf
+    \EndIf
+\EndFor
+\State \Return results
+\end{algorithmic}
+\end{algorithm}
+
+Here $DM(w)$ is the Double Metaphone code of the word $w$. If both words have no code (for example numbers), they are compared as plain text. For $n$ page words and $m$ spoken words, the matching needs $O(nm)$ comparisons. Each comparison needs $O(k^2)$ steps for codes of length $k$, and $k$ is small. On a laptop the scorer took 0.75 ms for one sentence.
+
+\begin{algorithm}[H]
+\caption{WordAligner.align (word-level edit distance)}
+\label{alg:align}
+\begin{algorithmic}[1]
+\Require page words $t_1..t_n$, spoken words $s_1..s_m$, function $same(t, s)$
+\State $D[i][0] \gets i$, \ $D[0][j] \gets j$
+\For{$i \gets 1$ to $n$}
+  \For{$j \gets 1$ to $m$}
+    \State $cost \gets 0$ \textbf{if} $same(t_i, s_j)$ \textbf{else} $1$
+    \State $D[i][j] \gets \min(D[i-1][j] + 1,\ D[i][j-1] + 1,\ D[i-1][j-1] + cost)$
+  \EndFor
+\EndFor
+\State $i \gets n$, $j \gets m$, $pairs \gets [\,]$
+\While{$i > 0$ \textbf{or} $j > 0$}
+  \If{$i > 0, j > 0$ and $D[i][j] = D[i-1][j-1] + cost(t_i, s_j)$}
+     \State add $(t_i, s_j)$; $i \gets i - 1$; $j \gets j - 1$ \Comment{matched}
+  \ElsIf{$i > 0$ and $D[i][j] = D[i-1][j] + 1$}
+     \State add $(t_i, \text{none})$; $i \gets i - 1$ \Comment{skipped}
+  \Else
+     \State add $(\text{none}, s_j)$; $j \gets j - 1$ \Comment{extra}
+  \EndIf
+\EndWhile
+\State \Return reversed $pairs$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Levenshtein.soundDistance with child sound mistakes}
+\label{alg:lev}
+\begin{algorithmic}[1]
+\Require sound codes $a$ (length $p$) and $b$ (length $q$)
+\State $D[i][0] \gets i$, \ $D[0][j] \gets j$
+\For{$i \gets 1$ to $p$}
+  \For{$j \gets 1$ to $q$}
+    \If{$a_i = b_j$} \State $c \gets 0$
+    \ElsIf{\Call{ChildSoundSwaps.isSwap}{$a_i, b_j$}} \State $c \gets 0.5$ \Comment{for example R and W}
+    \Else \State $c \gets 1$
+    \EndIf
+    \State $D[i][j] \gets \min(D[i-1][j] + 1,\ D[i][j-1] + 1,\ D[i-1][j-1] + c)$
+  \EndFor
+\EndFor
+\State \Return $D[p][q]$
+\end{algorithmic}
+\end{algorithm}
+
+The eleven sound changes are: th/t, th/f, th/s, s/t, k/t, j/t, sh/s, r/w, r/l, l/w and f/p. For example, ``Mando'' for ``Mango'' had a similarity of 0.67 (TRY\_AGAIN) with the normal distance, and 0.83 (CORRECT) with half cost.
+
+\begin{algorithm}[H]
+\caption{Creating one story (StoryCreationController)}
+\label{alg:story}
+\begin{algorithmic}[1]
+\Require child $c$, parent text $x$, value $v$, favourite character $h$ (may be empty)
+\State check: $x$ is empty and $v$ is chosen, or $x$ has 15 to 300 characters
+\State save the story with status DRAFT
+\State $hero \gets h$ \textbf{if} $h$ is not empty \textbf{else} buddy name of $c$
+\State $x' \gets$ \Call{RedactName}{$x$, name of $c$, $hero$}
+\State set status GENERATING
+\State $story \gets$ \Call{GenerateNarrative}{$x'$, $v$, $hero$, word rule of $c$'s age}
+\State save title, character sheet and 12 pages
+\For{each page $p$}
+   \State $prompt \gets$ style text $+$ sheet lines of characters on $p$ $+$ \Call{ImageText}{$p$}
+   \State $image \gets$ \Call{FLUX}{$prompt$}; \textbf{if it fails} $image \gets$ \Call{Placeholder}{$p$}
+   \State save $image$ as a file and its path in SQLite
+\EndFor
+\State set status READY
+\State \textbf{on any error:} set status FAILED and show Try again
+\end{algorithmic}
+\end{algorithm}
+
+\section{External APIs/SDKs}
+Table~\ref{tab:apis} describes the third-party APIs and SDKs used in the app, with the endpoint, function or class through which our code uses each one. Groq, Cloudflare and Firebase are used on their free plans \cite{groqdocs,cfflux,firebase}.
+
+\begin{longtable}{|L{3.0cm}|L{3.0cm}|L{3.6cm}|L{5.1cm}|}
+	\caption{External APIs and SDKs used in the project} \label{tab:apis} \\
+	\hline
+	\textbf{API and version} & \textbf{Description} & \textbf{Purpose of usage} & \textbf{API endpoint/function/class used} \\ \hline
+	\endfirsthead
+	\hline
+	\textbf{API and version} & \textbf{Description} & \textbf{Purpose of usage} & \textbf{API endpoint/function/class used} \\ \hline
+	\endhead
+	Groq Chat Completions (OpenAI-compatible v1), model openai/gpt-oss-120b & Cloud large language model & Writes the 12-page story in JSON with title, value, character sheet, pages, picture prompts and motion lines & \url{https://api.groq.com/openai/v1/chat/completions}, called in \texttt{GroqStory\-Generator.generate\-Narrative} \\ \hline
+	Groq Audio Transcriptions (v1), model whisper-large-v3 & Cloud speech-to-text & Changes the child's reading into text, with the page text as a hint & \url{https://api.groq.com/openai/v1/audio/transcriptions}, called in \texttt{GroqWhisper\-Transcriber.transcribe} \\ \hline
+	Cloudflare Workers AI (API v4), model @cf/black-forest-labs/\allowbreak flux-1-schnell & Text-to-image model & Draws one picture for each page with 4 steps & \url{https://api.cloudflare.com/client/v4/accounts/}\{account\_id\}\texttt{/ai/run/}\{model\}, called in \texttt{FluxIllustrator.renderScene} \\ \hline
+	Firebase Authentication (firebase\_auth 7.0.1) & Email and password accounts & Parent sign up, log in and password reset & \texttt{createUserWith\-EmailAndPassword}, \texttt{signInWith\-EmailAndPassword}, \texttt{sendPassword\-ResetEmail} in \texttt{FirebaseAuth\-Repository} \\ \hline
+	Android text-to-speech (flutter\_tts 4.2.5) & Phone voice, en-us-x-sfg-local & Reads pages aloud without internet & \texttt{FlutterTts.setVoice} and \texttt{speak} in \texttt{DeviceTtsNarrator} \\ \hline
+	Android speech recognition (speech\_to\_text 7.5.0) & Phone's own speech recogniser & Backup speech-to-text when Whisper is not available & \texttt{SpeechToText.listen} in \texttt{DeviceSpeech\-Recognizer} \\ \hline
+	Microphone recording (record 7.1.2) & Audio recorder & Records one page of reading as a WAV file & \texttt{AudioRecorder.start} in \texttt{DeviceVoice\-Recorder} \\ \hline
+\end{longtable}
+
+\section{Testing Details}
+We tested KidsLearn AI at two levels. Automated tests run on the laptop with fake online services, and we also tested the app by hand on the Android emulator and, from 18 November, on a real Pixel 7 phone. Every module has automated tests written with \texttt{flutter\_test}. For the scorer we wrote the tests first and only then the code, starting with simple cases such as equal words and moving to skipped and repeated words. None of the automated tests call the real online services, partly because each real call would use up the free limit. Each service test gives the adapter a fake HTTP client that returns a prepared answer, for example a story, a ``busy'' error (HTTP 429) or a broken JSON answer. The database tests use a real SQLite engine on the laptop through \texttt{sqflite\_common\_ffi}. Before every commit, the code analysis (\texttt{flutter analyze}) must show zero issues.
 
 On 27 November 2026 all 339 tests passed, and \texttt{flutter analyze} showed ``No issues found!''. Table~\ref{tab:testcount} shows how the tests are divided over the code.
 
@@ -17,7 +167,7 @@ On 27 November 2026 all 339 tests passed, and \texttt{flutter analyze} showed ``
 	\caption{Automated tests per folder (27 November 2026)}
 	\label{tab:testcount}
 	\renewcommand{\arraystretch}{1.15}
-	\begin{tabular}{|p{4.2cm}|p{7.4cm}|c|}
+	\begin{tabular}{|L{4.2cm}|L{8.4cm}|c|}
 		\hline
 		\textbf{Test folder} & \textbf{What is tested} & \textbf{Tests} \\ \hline
 		algorithms & Scorer, word matching, Levenshtein, Double Metaphone, sound changes, motion and effects & 104 \\ \hline
@@ -29,7 +179,7 @@ On 27 November 2026 all 339 tests passed, and \texttt{flutter analyze} showed ``
 	\end{tabular}
 \end{table}
 
-\section{Unit Testing}
+\subsection{Unit Testing}
 In unit testing we test one class at a time. For each group below we give the objective and the test cases from our test files. ``Pass'' means that the test passed in the run of 27 November 2026.
 
 Unit Testing 1: Word matching (\texttt{WordAligner})
@@ -40,7 +190,7 @@ Testing Objective: To ensure that skipped, extra and repeated words do not chang
 	\centering
 	\caption{Unit tests for WordAligner}
 	\renewcommand{\arraystretch}{1.1}
-	\begin{tabular}{|p{6.3cm}|p{6cm}|c|}
+	\begin{tabular}{|L{6.8cm}|L{6.8cm}|c|}
 		\hline
 		\textbf{Test case} & \textbf{Expected result} & \textbf{Result} \\ \hline
 		Text with punctuation and extra spaces & Punctuation and extra spaces removed & Pass \\ \hline
@@ -61,7 +211,7 @@ Testing Objective: To ensure that the normal distance is correct, that a child s
 	\centering
 	\caption{Unit tests for Levenshtein and ChildSoundSwaps}
 	\renewcommand{\arraystretch}{1.1}
-	\begin{tabular}{|p{6.3cm}|p{6cm}|c|}
+	\begin{tabular}{|L{6.8cm}|L{6.8cm}|c|}
 		\hline
 		\textbf{Test case} & \textbf{Expected result} & \textbf{Result} \\ \hline
 		Equal texts & Distance 0 & Pass \\ \hline
@@ -86,7 +236,7 @@ Testing Objective: To ensure that every word gets the correct result for its sim
 	\centering
 	\caption{Unit tests for PhoneticScorer}
 	\renewcommand{\arraystretch}{1.1}
-	\begin{tabular}{|p{6.3cm}|p{6cm}|c|}
+	\begin{tabular}{|L{6.8cm}|L{6.8cm}|c|}
 		\hline
 		\textbf{Test case} & \textbf{Expected result} & \textbf{Result} \\ \hline
 		Same sound & Similarity 1.0, CORRECT & Pass \\ \hline
@@ -110,7 +260,7 @@ Testing Objective: To ensure that the child's real name never appears in a reque
 	\centering
 	\caption{Unit tests for StoryPromptBuilder}
 	\renewcommand{\arraystretch}{1.1}
-	\begin{tabular}{|p{6.3cm}|p{6cm}|c|}
+	\begin{tabular}{|L{6.8cm}|L{6.8cm}|c|}
 		\hline
 		\textbf{Test case} & \textbf{Expected result} & \textbf{Result} \\ \hline
 		``Zayan does not want to share his toys'' & ``Mango does not want to share his toys'' & Pass \\ \hline
@@ -138,7 +288,7 @@ Testing Objective: To ensure that each adapter sends the right request and chang
 	\centering
 	\caption{Unit tests for the Groq and FLUX adapters}
 	\renewcommand{\arraystretch}{1.1}
-	\begin{tabular}{|p{2.6cm}|p{5.6cm}|p{4.2cm}|c|}
+	\begin{tabular}{|L{2.8cm}|L{6.0cm}|L{4.6cm}|c|}
 		\hline
 		\textbf{Adapter} & \textbf{Test case} & \textbf{Expected result} & \textbf{Result} \\ \hline
 		GroqStory\-Generator & A correct 12-page answer & Story with all 12 pages & Pass \\ \cline{2-4}
@@ -158,10 +308,10 @@ Testing Objective: To ensure that each adapter sends the right request and chang
 	\end{tabular}
 \end{table}
 
-\section{Functional Testing}
+\subsection{Functional Testing}
 We did the functional tests by hand on the Android emulator (Pixel 7a) and, from 18 November, on a real Google Pixel 7 phone. We saved screenshots of every test. Table~\ref{tab:functional} lists the main tests with the date and what we saw.
 
-\begin{longtable}{|p{1.1cm}|p{3.8cm}|p{6.4cm}|p{1.6cm}|}
+\begin{longtable}{|L{1.1cm}|L{3.8cm}|L{7.6cm}|L{1.6cm}|}
 	\caption{Functional tests on the emulator and the Pixel 7} \label{tab:functional} \\
 	\hline
 	\textbf{ID} & \textbf{Test} & \textbf{What we saw} & \textbf{Result} \\ \hline
@@ -185,14 +335,14 @@ We did the functional tests by hand on the Android emulator (Pixel 7a) and, from
 	FT-14 & Night theme & Emulator, 4 to 11 Nov: library, preview, path map, viewer and Reader Mode were checked in night mode. & Pass \\ \hline
 \end{longtable}
 
-\section{Business Rules Testing}
+\subsection{Business Rules Testing}
 We used decision tables for the rules that depend on more than one condition. Each column of a table is one rule, and each rule is covered by at least one automated test.
 
 \begin{table}[H]
 	\centering
 	\caption{Decision table: router checks (FR-AUTH-03, FR-AUTH-04)}
 	\renewcommand{\arraystretch}{1.15}
-	\begin{tabular}{|p{4.4cm}|c|c|c|c|c|}
+	\begin{tabular}{|L{4.4cm}|c|c|c|c|c|}
 		\hline
 		\textbf{Condition / Action} & \textbf{R1} & \textbf{R2} & \textbf{R3} & \textbf{R4} & \textbf{R5} \\ \hline
 		Logged in & N & Y & Y & Y & Y \\ \hline
@@ -210,7 +360,7 @@ We used decision tables for the rules that depend on more than one condition. Ea
 	\centering
 	\caption{Decision table: word result for English (FR-SCORE-04)}
 	\renewcommand{\arraystretch}{1.15}
-	\begin{tabular}{|p{4.4cm}|c|c|c|c|}
+	\begin{tabular}{|L{4.4cm}|c|c|c|c|}
 		\hline
 		\textbf{Condition / Action} & \textbf{R1} & \textbf{R2} & \textbf{R3} & \textbf{R4} \\ \hline
 		Page word was skipped & Y & N & N & N \\ \hline
@@ -226,7 +376,7 @@ We used decision tables for the rules that depend on more than one condition. Ea
 	\centering
 	\caption{Decision table: stars for one page in Reader Mode (FR-MODE-06)}
 	\renewcommand{\arraystretch}{1.15}
-	\begin{tabular}{|p{6.4cm}|c|c|c|}
+	\begin{tabular}{|L{6.4cm}|c|c|c|}
 		\hline
 		\textbf{Condition / Action} & \textbf{R1} & \textbf{R2} & \textbf{R3} \\ \hline
 		Words read well $\ge$ 90\% & Y & N & N \\ \hline
@@ -239,7 +389,7 @@ We used decision tables for the rules that depend on more than one condition. Ea
 
 Read again keeps the best stars for a page, and stars are never taken away. We tested the story status rule (Figure~\ref{fig:state-story}) in the same way: the normal path and Try again are allowed, but skipping GENERATING or going back to DRAFT is not allowed.
 
-\section{Integration Testing}
+\subsection{Integration Testing}
 Integration tests check that classes work together correctly. Most of these tests use the real controllers and a real SQLite database, with fake online services.
 
 Integration Testing 1: Story creation
@@ -282,13 +432,10 @@ Testing Objective: To ensure that the adapters also work with the real services.
 	\item After we removed names from the picture prompts, a direct FLUX test made 6 pictures, and none of them had text.
 \end{itemize}
 
-\section{Evaluation}
+\subsection{Evaluation with a Child}
 \label{sec:pilot}
 The most useful test of the semester happened at home. On 25 November 2026 our six-year-old cousin read stories in Reader Mode on the Pixel 7. By our judgement he read well for his age, yet the app marked 7 words soft coral and 10 words amber over 4 pages. When we looked at the transcripts, several of the ``mistakes'' were ordinary child sounds, such as ``Mando'' for ``Mango''. We changed three things the same day. The page text now goes to Whisper as a hint, eleven child sound changes cost only half a mistake, and the NEAR\_MISS limit went down from 0.55 to 0.50. In the next session the same child read 6 pages and got 0 soft coral words and 1 amber word. This was one child and a few pages, so it shows that the change helped him, but it does not measure the scorer's accuracy in general.
 
 The same session showed that some story words were too hard for him. After we added a word rule for each age group, a new story for a child of 5 to 7 had 20 to 25 words on each page and only 3 long words in 12 pages. Writing a 12-page story took about 3 seconds.
 
 We also checked speed. On a laptop the scorer needed 0.75 ms for one sentence, far below the 300 ms limit in NFR-PERF-01. On 18 November the Pixel 7 drew 5,124 frames with the effects on and only 1 of them was slow, so the frame-drop switch did not turn the effects off by mistake.
-
-\section{Chapter Summary}
-All 339 automated tests passed on 27 November 2026, with no analysis issues. The fourteen hand tests on the emulator and the Pixel 7 found two real problems along the way, names written inside pictures and scoring that was too strict for a young child, and both were fixed and tested again. The rules with several conditions (router checks, word results and stars) are covered by decision tables. Chapter 6 compares these results with the objectives.

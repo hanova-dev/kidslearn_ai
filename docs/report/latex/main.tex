@@ -11,6 +11,7 @@
 \usepackage{graphicx}
 \usepackage{newlfont}
 \usepackage{pdflscape}
+\usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 \usepackage{mathtools}
 
@@ -31,10 +32,12 @@
 \usepackage[a4paper,hmargin=1.4in]{geometry}
 \usepackage{mathptmx}
 \usepackage{titlesec}
-% added for the lists and tables used in this report
+% added for the lists, tables and algorithms used in this report
 \usepackage{enumitem}
 \usepackage{multirow}
 \usepackage{array}
+% table column that wraps text without stretching the spaces
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{subcaption}
 \usepackage{algorithm}
 \usepackage[noend]{algpseudocode}
@@ -50,6 +53,7 @@
 \usepackage{booktabs,threeparttable}
 \sectionfont{\fontsize{13.5}{15}\selectfont}
 \subsectionfont{\fontsize{12.5}{15}\selectfont}
+% smaller margins than the template, as agreed, to keep the page count down
 \newgeometry{left=1.0in,right=0.75in,top=0.85in,bottom=0.85in}
 % THEOREMS ---------------------------------------------------------------
 \theoremstyle{plain}
@@ -131,39 +135,9 @@
 % ---------------------------------------------------------------------------
 % Helpers for this report
 % ---------------------------------------------------------------------------
-% label width for the PO1 / L1 description lists (as in the template)
 \newlength{\desclabelwidth}
 \settowidth{\desclabelwidth}{\textbf{PO10}}
 \addtolength{\desclabelwidth}{\labelsep}
-
-% Functional requirement table in the committee's format
-% #1 identifier, #2 title, #3 requirement, #4 source, #5 rationale,
-% #6 business rule, #7 dependencies, #8 priority
-\newcommand{\FRtable}[8]{%
-\begin{table}[H]
-	\centering
-	\caption{Description of #1: #2}
-	\renewcommand{\arraystretch}{1.15}
-	\begin{tabular}[c]{|p{0.2\linewidth}|p{0.74\linewidth}|}
-		\hline
-		\textbf{Identifier} & \textbf{#1}\\
-		\hline
-		\textbf{Title} & #2 \\
-		\hline
-		\textbf{Requirement} & #3 \\
-		\hline
-		\textbf{Source} & #4 \\
-		\hline
-		\textbf{Rationale} & #5 \\
-		\hline
-		\textbf{Business Rule} & #6 \\
-		\hline
-		\textbf{Dependencies} & #7 \\
-		\hline
-		\textbf{Priority} & #8 \\
-		\hline
-	\end{tabular}
-\end{table}}
 
 % one phone screenshot inside a row of screens
 \newcommand{\phone}[2]{%
@@ -178,17 +152,65 @@
 \begin{document}
 % let long code names (e.g. SpeechToTextWithFallback) wrap instead of running into the margin
 \sloppy
-\input{chapters/00_front_matter}
+
+% INITIAL PAGES
+\input{sections/initial_pages}
+
+% CHAPTER 1
+\begin{spacing}{1.25}
+\pagenumbering{arabic}% Arabic page numbers (and reset to 1)
+\chapter{Introduction}
+\thispagestyle{empty}
+\end{spacing}
+\newpage
 
 \begin{spacing}{1.25}
-\pagenumbering{arabic}
-\input{chapters/01_introduction}
-\input{chapters/02_literature_review}
-\input{chapters/03_requirement_analysis}
-\input{chapters/04_design_and_architecture}
-\input{chapters/05_testing_and_evaluation}
-\input{chapters/06_conclusion}
-\input{chapters/references}
+\input{sections/chapter1}
 \end{spacing}
+
+% CHAPTER 2
+\chapter{Project Requirements}
+\thispagestyle{empty}
+\newpage
+\begin{spacing}{1.25}
+\input{sections/chapter2}
+\end{spacing}
+
+% CHAPTER 3
+\chapter{System Overview}
+\thispagestyle{empty}
+\newpage
+\begin{spacing}{1.25}
+\input{sections/chapter3}
+\end{spacing}
+
+% CHAPTER 4
+\chapter{Implementation and Testing}
+\thispagestyle{empty}
+\newpage
+\begin{spacing}{1.25}
+\input{sections/chapter4}
+\end{spacing}
+\newpage
+
+% CHAPTER 5
+\chapter{Conclusion and Future Work}
+\thispagestyle{empty}
+\newpage
+\begin{spacing}{1.25}
+\input{sections/conclusions}
+\end{spacing}
+
+\clearpage
+\section*{References}
+\addcontentsline{toc}{chapter}{References}
+\begingroup
+  \renewcommand{\chapter}[2]{} % Suppresses the template's automatic chapter title page
+  \bibliographystyle{plain}
+  \bibliography{project_references}
+\endgroup
+
+% CHAPTER APPENDIX
+\input{sections/appendix}
 
 \end{document}

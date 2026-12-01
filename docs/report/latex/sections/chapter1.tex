@@ -1,0 +1,148 @@
+\label{sec:introduction}
+Most parents tell stories to teach small children good habits, such as sharing toys, saying sorry or sleeping on time. Around the age of five, children also start learning to read, and they need someone to sit with them and listen while they read aloud. Both jobs need an adult's time. Story books at home also do not match the exact problem a parent is facing that week, for example a child who will not share with a new baby sister.
+
+We built KidsLearn AI to help with both jobs. The parent types one or two sentences about the child, like ``Zayan doesn't want to share his toys with his baby sister'', or taps one of five values (Sharing, Honesty, Patience, Kindness or Bedtime). The app sends this to a large language model on the Groq API, which writes a story of 12 pages. An image model on Cloudflare Workers AI then draws one picture for each page. Before the child can see the story, the parent reads it and approves it. The parent can also ask for a new version or delete it.
+
+What the child sees depends on the age group. For a child of 2 to 4 years, whom we call a \emph{Listener}, the phone reads every page aloud while the picture moves slowly. A child of 5 to 7 years, a \emph{Reader}, taps a microphone button and reads the page aloud. The app turns the voice into text and checks every word, and the word turns green if it was read well, amber if it was close and soft coral if the child should try it again. We never colour a word red, because a five-year-old should not feel punished for a mistake. At the end of the story the child gets stars. Figure~\ref{fig:overview} shows the whole flow in one picture.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\linewidth]{figures/overview.png}
+	\caption{Overview of how KidsLearn AI works, from the parent's text to the child's stars}
+	\label{fig:overview}
+\end{figure}
+
+Three design choices run through the whole app. The child's real name never leaves the phone, because the app replaces it with the buddy's name or the favourite character's name before it sends anything. Each online service also has a backup on the phone: if FLUX cannot draw a picture, a placeholder picture is used, and if Groq Whisper is not available, the phone's own speech recogniser listens instead. Finally, the app costs nothing to run, since Groq, Cloudflare and Firebase are all used on their free plans.
+
+\section{Existing Solutions}
+\label{sec:existing}
+Before designing KidsLearn AI we looked at apps that already listen to children reading or tell them stories, and at research on the problems we expected to face.
+
+Project LISTEN at Carnegie Mellon University built a Reading Tutor that shows a story on a computer, listens to a child reading it aloud through a speech recogniser, and helps when the child gets stuck. Mostow discusses the balance between catching real reading mistakes and wrongly rejecting words the child actually read correctly \cite{mostow2012}, and an evaluation with 131 children of grades 2 and 3 compared the tutor with human tutoring and normal classroom teaching \cite{mostow2003}. This balance shaped our own scorer: for a beginner, being told ``wrong'' after reading a word correctly is worse than having a small mistake missed, so we added a middle result (NEAR\_MISS).
+
+Read Along is a free Android app from Google with a reading buddy named Diya, who uses text-to-speech and voice recognition to listen to the child and give feedback \cite{readalong}. It came out in India in 2019 under the name Bolo and was released worldwide in 2020 \cite{readalongblog}. Of all the apps we looked at, it is closest to our Reader Mode. Khan Academy Kids is a free learning app for children aged 2 to 8 with books, reading and maths activities made by teachers \cite{khankids}. Oscar Stories makes personalised bedtime stories in which the child is the main character; in 2023 it was reported to use GPT-3.5 for the text and Midjourney for the pictures \cite{decoderoscar}. StoryBuddy, a research system presented at CHI 2022, helps parents create interactive storytelling sessions and lets them choose the questions the AI asks \cite{storybuddy}.
+
+Research also showed us four problems we would face. Valentini et al. found that popular language models cannot yet keep their vocabulary simple enough for young children \cite{valentini2023}, so we added a word rule for each age group to our request. Keeping the same character across a series of generated images is hard, and StoryDiffusion solves it by changing the attention layers inside the model \cite{storydiffusion}. We could not do that, because FLUX.1 schnell \cite{flux} on Cloudflare Workers AI \cite{cfflux} only takes a text prompt, so our method works through the prompt alone. Whisper is trained on about 680,000 hours of web audio \cite{whisper}, but children are harder to recognise than adults \cite{shivakumar2020}, and Kid-Whisper lowered the word error rate on children's speech only by training the model again \cite{kidwhisper}. Training is not possible on a free plan, so we send the page text to Whisper as a hint and made the scoring step more forgiving.
+
+To decide whether a spoken word matches the word on the page, we compare how the two words sound. Double Metaphone turns an English word into a short code of its main sounds \cite{philips2000}, and the Levenshtein distance counts the letters that must be added, removed or changed to turn one string into another \cite{levenshtein1966}. Sound codes alone still marked some normal child speech as wrong. The American Speech-Language-Hearing Association describes common patterns such as fronting (``tat'' for ``cat''), stopping and gliding (``wabbit'' for ``rabbit''), which usually disappear by age 6 or 7 \cite{asha}. We used these patterns to choose the eleven sound changes that our scorer counts as half a mistake. Shared reading research supports our two child modes: dialogic reading helps children's language \cite{mol2008,mol2009}, and children learn more words and talk more with personalised books \cite{kucirkova2014words,kucirkova2014speech}. Finally, Druin describes the roles children can take in design \cite{druin2002}, and COPPA requires parents' consent before personal data is collected from children under 13 \cite{coppa}. A six-year-old tested our app, and the parent signs up and approves everything. Table~\ref{tab:system_comparison} compares the five applications.
+
+\begin{table}[H]
+\centering
+\caption{Comparison of Existing Solutions}
+\label{tab:system_comparison}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|L{3.2cm}|L{5.9cm}|L{5.9cm}|}
+\hline
+\textbf{System Name} & \textbf{System Overview} & \textbf{System Limitations} \\ \hline
+Project LISTEN Reading Tutor & Computer tutor that listens to a child reading a story aloud and helps when the child is stuck. & Desktop program for schools; fixed set of stories; no role for parents. \\ \hline
+Read Along by Google & Free Android app with a reading buddy that listens and gives feedback while the child reads. & Stories come from a built-in library, so a parent cannot ask for a story about a particular habit. \\ \hline
+Khan Academy Kids & Free app for ages 2 to 8 with books, reading and maths activities made by teachers. & Same books for every child; we found no feature that listens to the child reading aloud. \\ \hline
+Oscar Stories & Makes personalised bedtime stories with AI, with the child as the hero. & The child's details go into the request; no reading feedback; in-app purchases. \\ \hline
+StoryBuddy (research) & Parent and AI create an interactive story session together. & A research prototype about asking questions during a story, not a reading tutor. \\ \hline
+\end{tabular}
+\end{table}
+
+None of these systems combines a story made for one family's situation with reading feedback for each word. KidsLearn AI runs on an Android phone at home, writes a new story from the parent's text, replaces the child's name before anything is sent, and listens to the child read.
+
+\section{Problem Statement}
+Parents want to teach good habits through stories, but ready-made books talk about general situations and not about the problem in their own home. Writing a new story and drawing pictures for it takes time and skill that most parents do not have. A child who is learning to read needs an adult to listen and correct him or her, and in many homes nobody has time for this every day. Some apps do listen to children reading, but they come with a fixed library, so a parent cannot ask for a story about a sister and a shared toy. A general AI chatbot can write a story, but it is not made for small children. Its words are often too hard, the main character looks different in every picture, and the parent has to type the child's name into an online service. Speech recognisers are trained mostly on adult voices and make more mistakes with children. If a reading app marks a five-year-old wrong for saying ``fink'' instead of ``think'', it discourages a child who is actually reading well for that age.
+
+KidsLearn AI lets a parent make a short story with pictures about a value or a situation, check it, and give it to the child. The app reads the story aloud to small children and listens to older children while they read, giving feedback for every word that accepts the normal speech of young children. It does this without sending the child's real name, without keeping voice recordings and without any paid service.
+
+\section{Scope}
+\label{sec:scope}
+Our Software Requirements Specification (SRS v1.2) divides the full system into ten modules, and in the seventh semester we built about half of it, as planned in Section 12.6 of the SRS \cite{srs}. The parent signs up and logs in with email and password through Firebase Authentication, and adds one or more children with a name, a buddy animal and an age group. All parent screens are protected by a parental gate, a short sum that the app's router checks on every screen change. On the Create story screen the parent writes a situation or chooses a value, and can also choose one of 16 cartoon characters as the hero. The app saves a draft in SQLite before it goes online and keeps the status of each story as DRAFT, GENERATING, READY or FAILED. Groq's gpt-oss-120b model writes the text, and FLUX.1 schnell on Cloudflare Workers AI draws the pictures; when a picture fails, a placeholder drawn in Flutter takes its place. From the story library the parent can preview, approve, make a new version of or delete any story. The child side has the Who's reading screen, a path map of approved stories, a story viewer that reads aloud for Listeners, and Reader Mode for Readers. In Reader Mode, Groq Whisper turns the reading into text (or the phone's recogniser does, as a backup), and our PhoneticScorer checks each word. Stars are saved when a story is finished. In the middle of the semester we also added a motion comic feature, which moves the picture slowly and draws effects such as rain and butterflies over it. The objectives of this semester are:
+
+\begin{description}[noitemsep,nolistsep,leftmargin=\desclabelwidth]
+	\item[PO1] Let a parent create a 12-page illustrated story from a short text (at least 15 characters) or a value.
+	\item[PO2] Never send the child's real name to any online service.
+	\item[PO3] Keep stories usable when an online service fails, with placeholder pictures and the phone's speech recogniser.
+	\item[PO4] Check a child's reading word by word and give each word one of three results: CORRECT, NEAR\_MISS or TRY\_AGAIN.
+	\item[PO5] Keep parent screens and child screens apart with a parental gate, and let only approved stories reach the child.
+	\item[PO6] Keep the running cost at zero by using free plans and saving pictures on the phone.
+\end{description}
+
+The project does not cover cloud sync between phones, progress charts for parents, word highlighting while listening, full rewards, Urdu stories with right-to-left screens, iOS, Google sign-in or a Play Store release; these are planned for the eighth semester or later. The current version also has some limits. A new story needs internet, although a saved story can be read without it. The free plans have daily limits; Cloudflare gives 10,000 free ``neurons'' per day, which limits how many pictures can be drawn in one day. The app runs on Android 8.0 or newer and works in English only. FLUX draws from text only and cannot copy a picture, so a favourite character is drawn as a look-alike and not as the original cartoon. All data is kept on one phone, so stories are lost if the phone is lost. The API keys are added to the app at build time, so a public version would need a small server to keep them safe. Our Double Metaphone code covers the main rules, not the full rule set.
+
+\section{Modules}
+We divided the app into seven modules. The parent side (M1 to M3) turns a parent's text into an approved, illustrated story saved on the phone. The child side (M4 to M7) reads that story with the child and checks the child's reading. All modules share the SQLite database on the phone, and every online service is used through an interface so that a module never depends on one provider.
+
+\subsection{Module 1: Account and onboarding (M1)}
+This module covers everything the parent does before creating a story. It keeps parent screens behind log-in and a parental gate, and lets a family with more than one child share a phone.
+\begin{enumerate}[noitemsep]
+	\item Sign up, log in, log out and password reset with email and password (Firebase Authentication).
+	\item Add a child with a name, a buddy animal and an age group.
+	\item Parental gate with a simple sum, checked by the app router.
+	\item Who's reading screen to choose the active child.
+	\item Day and night themes with the design colours and fonts.
+\end{enumerate}
+
+\subsection{Module 2: Story generation (M2)}
+This module turns the parent's text into a 12-page story. It saves a draft before going online, hides the child's name and asks the parent to approve the result.
+\begin{enumerate}[noitemsep]
+	\item Create story screen with a text box, five values and 16 favourite characters.
+	\item Replace the child's real name before the request is sent.
+	\item Ask Groq for a 12-page story in a fixed JSON format, with age-based word rules.
+	\item Save a draft first and keep the status (DRAFT, GENERATING, READY, FAILED).
+	\item Story preview with Approve, Make a new version and Delete, and a story library.
+\end{enumerate}
+
+\subsection{Module 3: Illustration (M3)}
+The picture module runs after the story text is saved. It draws one picture for each page and uses the same character description every time, so the hero looks alike on all pages.
+\begin{enumerate}[noitemsep]
+	\item Draw each page with FLUX.1 schnell using the same style text and character sheet.
+	\item Retry a failed picture two times, then use a placeholder picture.
+	\item Save pictures as files on the phone and their paths in SQLite.
+	\item Draw the pictures again later from the preview screen.
+\end{enumerate}
+
+\subsection{Module 4: Speech-to-text (M4)}
+The speech module records the child reading a page and gets the text back. It works without internet by switching to the phone's own recogniser.
+\begin{enumerate}[noitemsep]
+	\item Record only while the child is reading.
+	\item Send the recording to Groq Whisper with the page text as a hint.
+	\item Use the phone's speech recogniser when Whisper is not available.
+	\item Delete the recording right after it is changed into text.
+\end{enumerate}
+
+\subsection{Module 5: PhoneticScorer (M5)}
+The scorer decides the colour of every word the child reads. It is pure Dart code with no Flutter or network code, so it can be tested alone.
+\begin{enumerate}[noitemsep]
+	\item Match the spoken words with the page words.
+	\item Change words into Double Metaphone sound codes.
+	\item Find the Levenshtein distance, with half cost for normal child sound mistakes.
+	\item Give each word a result: CORRECT, NEAR\_MISS or TRY\_AGAIN.
+\end{enumerate}
+
+\subsection{Module 6: Child reading (M6, part)}
+These are the child's screens, used after a profile is chosen on Who's reading. They use big buttons and need no reading to move around.
+\begin{enumerate}[noitemsep]
+	\item Path map with approved stories as circles.
+	\item Story viewer that reads each page aloud for children of 2 to 4.
+	\item Reader Mode with the microphone and coloured words for children of 5 to 7.
+	\item Story complete screen with words read and stars.
+\end{enumerate}
+
+\subsection{Module 7: Motion comic (M11, extension)}
+The motion comic was added in the middle of the semester to keep small children interested. It moves the picture and draws simple effects without changing the story.
+\begin{enumerate}[noitemsep]
+	\item Slow camera movement over each picture, based on a motion line from the story.
+	\item The buddy's mouth moves with the spoken words.
+	\item Seven simple effects such as rain, bubbles and butterflies, turned off on slow phones.
+\end{enumerate}
+
+\section{Work Division}
+Table~\ref{tab:work} shows how the work was divided. Both of us tested the app on the emulator and the Pixel 7 phone, and both of us can explain every module.
+
+\begin{table}[H]
+\centering
+\caption{Work division}
+\label{tab:work}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|L{4.2cm}|L{10.8cm}|}
+\hline
+\textbf{Member} & \textbf{Work} \\ \hline
+Muhammad Abdul Hanan (CIIT/FA23-BSE-029/ATK) & AI integration and algorithms: M2 Story generation, M3 Illustration, M4 Speech-to-text, M5 PhoneticScorer and the M7 Motion comic extension. \\ \hline
+Abdul Wahab (CIIT/FA23-BSE-031/ATK) & User interface, state management and data: M1 Account and onboarding, M6 Child reading screens, the day and night theme and the design colours and fonts. \\ \hline
+\end{tabular}
+\end{table}

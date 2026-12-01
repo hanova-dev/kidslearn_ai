@@ -1,0 +1,31 @@
+@startuml boxline
+!include style.iuml
+!pragma layout smetana
+skinparam rectangleBorderThickness 1.6
+skinparam rectangleFontStyle bold
+left to right direction
+rectangle "Parent" as PARENT
+rectangle "Child" as CHILD
+rectangle "Android phone: KidsLearn AI app" as PHONE {
+  rectangle "Parent screens\n(log in, gate, create,\npreview, library)" as PS
+  rectangle "Child screens\n(who's reading, path map,\nviewer, Reader Mode)" as CS
+  rectangle "Story engine\n(write, draw, save)" as SE
+  rectangle "Reading engine\n(record, text, PhoneticScorer)" as RE
+  rectangle "SQLite database\nand picture files" as DB
+  rectangle "Phone voice and\nspeech recogniser" as DEV
+}
+rectangle "Firebase\nAuthentication" as FB
+rectangle "Groq API\n(story text, Whisper)" as GQ
+rectangle "Cloudflare\nWorkers AI (FLUX)" as CF
+PARENT -- PS
+CHILD -- CS
+PS -- SE
+CS -- RE
+SE -- DB
+RE -- DB
+RE -- DEV
+PS -- FB
+SE -- GQ
+SE -- CF
+RE -- GQ
+@enduml

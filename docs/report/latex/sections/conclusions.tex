@@ -1,23 +1,14 @@
-\chapter{Conclusion and Future Work}
-\thispagestyle{empty}
-\newpage
-
-{\centering \Large \bfseries Chapter Overview \par}
-\vspace{1cm}
-
-This chapter looks back at what we built in the seventh semester, checks it against the six objectives of Chapter 1, and lists the problems we met on the way. The second part describes the work we plan for the eighth semester.
-
 \section{Conclusion}
 We started with two needs: parents who want stories about their own child's habits, and young children who need someone to listen while they learn to read. By the end of this semester KidsLearn AI covers both on a real Android phone. A parent signs up, adds children, passes the parental gate and gets a 12-page illustrated story from one or two sentences, which the child sees only after the parent approves it. A child of 2 to 4 years listens to the story while the picture moves, and a child of 5 to 7 years reads it aloud and sees every word coloured.
 
-Table~\ref{tab:objectives} compares the result with the objectives from Section 1.4.
+Table~\ref{tab:objectives} compares the result with the objectives given in Section~\ref{sec:scope}.
 
 \begin{table}[H]
 	\centering
 	\caption{Objectives and results}
 	\label{tab:objectives}
 	\renewcommand{\arraystretch}{1.15}
-	\begin{tabular}{|p{1.2cm}|p{14cm}|}
+	\begin{tabular}{|L{1.2cm}|L{14cm}|}
 		\hline
 		\textbf{Obj.} & \textbf{Result} \\ \hline
 		PO1 & Done. A 12-page story is written in about 3 seconds, and it becomes READY only after all 12 pictures are saved. \\ \hline
@@ -29,7 +20,7 @@ Table~\ref{tab:objectives} compares the result with the objectives from Section 
 	\end{tabular}
 \end{table}
 
-Our research questions also got practical answers. For fair feedback to a young reader, the scorer needed three things working together: it matches the words before checking them, compares sounds instead of spelling, and gives half marks for normal child sound mistakes. After these changes, the child in our test no longer got coral words for words he had read well. For the same character in 12 pictures, sending the same style text and character description with every picture request was enough to keep the colours and clothes the same, even though small details still change. The child's name stays on the phone because one function replaces it before any request is built, and our tests check that it never appears in a request.
+Three questions guided our work, and each got a practical answer. For fair feedback to a young reader, the scorer needed three things working together: it matches the words before checking them, compares sounds instead of spelling, and gives half marks for normal child sound mistakes. After these changes, the child in our test no longer got coral words for words he had read well. For the same character in 12 pictures, sending the same style text and character description with every picture request was enough to keep the colours and clothes the same, even though small details still change. The child's name stays on the phone because one function replaces it before any request is built, and our tests check that it never appears in a request.
 
 Several things did not go as we first planned. The first FLUX pictures had the buddy's name written on them as text (``Mango'' appeared on 3 of 6 pictures), so we removed all names from picture prompts. We learned from the API documentation that the FLUX model on Cloudflare has no seed setting, so the text prompt is the only thing that keeps the pictures alike. Our plan to cut the characters out of the pictures with an on-device model was dropped after it crashed twice in our tests, so the motion comic moves the whole picture. Our supervisor asked for famous cartoon characters, but a text-only model cannot copy them exactly, so they are drawn as look-alikes. Each of these changes is written down in a decision record. At the end of the semester the app has 339 passing tests and a tagged release (v0.6-fyp1), and its main flows have been tested on the emulator and on a Pixel 7.
 
@@ -39,6 +30,3 @@ The eighth semester will add the parts of the SRS that are not built yet. The la
 For the child, the phone will highlight each word while it reads the page aloud and turn the page by itself, and there will be more ways to see and use the stars, still without timers or competition. We also plan Urdu stories, Urdu voice and right-to-left screens. Before a story reaches the parent, a free safety model will check it.
 
 Finally, we want to test more carefully than we could this semester. We will measure the scoring speed on a mid-range phone, test speech accuracy with more children (with their parents' permission), and run a usability test with at least three parents.
-
-\section{Chapter Summary}
-All six objectives of the seventh semester are met, and the app runs on a real phone with 339 passing tests. Four plans changed along the way (names in pictures, no seed, no cut-out characters, look-alike cartoon heroes), and each change is recorded. Sync, progress charts, practice words, word highlighting, Urdu, a safety check and wider testing are planned for the eighth semester.
