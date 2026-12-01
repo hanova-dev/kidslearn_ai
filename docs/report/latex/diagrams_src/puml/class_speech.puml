@@ -3,6 +3,7 @@
 !pragma layout smetana
 hide empty members
 hide circle
+skinparam defaultFontSize 14
 interface SpeechToTextService <<interface>> {
   +startListening(language, hint)
   +stopListening(): TranscriptResult
@@ -11,10 +12,13 @@ interface SpeechToTextService <<interface>> {
 class SpeechToTextWithFallback {
   +primary: SpeechToTextService
   +fallback: SpeechToTextService
+  +startListening(language, hint)
+  +stopListening(): TranscriptResult
+  +cancel()
 }
 class GroqWhisperTranscriber {
-  -recorder: VoiceRecorder
-  +transcribe(path, language)
+  +recorder: VoiceRecorder
+  +transcribe(path, language): TranscriptResult
 }
 class DeviceSpeechRecognizer {
   +stopListening(): TranscriptResult
@@ -28,8 +32,7 @@ class DeviceVoiceRecorder
 SpeechToTextService <|.. SpeechToTextWithFallback
 SpeechToTextService <|.. GroqWhisperTranscriber
 SpeechToTextService <|.. DeviceSpeechRecognizer
-SpeechToTextWithFallback "1" o-- "1" GroqWhisperTranscriber : primary
-SpeechToTextWithFallback "1" o-- "1" DeviceSpeechRecognizer : fallback
-GroqWhisperTranscriber "1" --> "1" VoiceRecorder
+SpeechToTextWithFallback o--> "2" SpeechToTextService : primary,\nfallback
+GroqWhisperTranscriber "1" --> "1" VoiceRecorder : recorder
 VoiceRecorder <|.. DeviceVoiceRecorder
 @enduml

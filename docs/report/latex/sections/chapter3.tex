@@ -1,7 +1,7 @@
-KidsLearn AI is a Flutter app that runs on an Android phone. Almost everything happens on the phone: the screens, the database, the picture files, the scorer, the phone's voice and its speech recogniser. Only three online services are used, all over HTTPS and all on free plans: Groq for the story text and speech-to-text, Cloudflare Workers AI for the pictures, and Firebase Authentication for parent accounts. This chapter gives the architecture, the design models, the data design and the domain model.
+KidsLearn AI is a Flutter app that runs on an Android phone, and nearly all of its work happens there: the screens, the database, the picture files, the scorer, the phone's voice and its speech recogniser. Three online services are used, each over HTTPS and each on a free plan. Groq writes the story text and turns speech into text, Cloudflare Workers AI draws the pictures, and Firebase Authentication keeps the parent's account. This chapter covers the architecture, the design models, the data design and the domain model.
 
 \section{Architectural Design}
-Figure~\ref{fig:boxline} is a box and line diagram of the system. It shows the two kinds of users, the main parts of the app on the phone, and the outside services each part talks to. The parent screens use Firebase for log-in and the story engine, which calls Groq for the text and Cloudflare for the pictures. The child screens use the reading engine, which records the child, gets the text from Groq Whisper or the phone, and runs the PhoneticScorer. Both engines save into the same SQLite database and picture folder.
+We began with the rough box and line sketch in Figure~\ref{fig:boxline}. It is deliberately informal and shows only the parts of the app, who uses them and which outside service each part talks to. The parent works through the parent screens, which call Firebase for log-in and hand story requests to the story engine. The story engine asks Groq for the text and Cloudflare for the pictures. On the other side, the child uses the child screens, and the reading engine records the child, gets the text from Groq Whisper or from the phone, and runs the PhoneticScorer. Both engines read and write the same SQLite database and picture folder.
 
 \begin{figure}[H]
 	\centering
@@ -10,7 +10,7 @@ Figure~\ref{fig:boxline} is a box and line diagram of the system. It shows the t
 	\label{fig:boxline}
 \end{figure}
 
-For the detailed design we chose a layered architecture, shown in Figure~\ref{fig:arch}. At the top are the screens and their Riverpod controllers, grouped by feature (\texttt{auth}, \texttt{children}, \texttt{stories} and \texttt{reading}). We made one strict rule for this layer: a screen or controller never imports \texttt{http}, Firebase, Groq or Cloudflare code. It calls an interface instead, such as \texttt{StoryGenerationService} or \texttt{SpeechToTextService}, or a repository interface of the data layer, and the file \texttt{app/providers.dart} decides which adapter sits behind each interface. We chose this because we were not sure the free plans would last the whole year. If Groq changes its free plan, we only need to write one new adapter class and change one line in \texttt{providers.dart}. The scorer lives in the \texttt{algorithms} folder as pure Dart, which made it easy to write its tests first, and the age rules are kept together in \texttt{AgeExperiencePolicy}.
+When we moved from the sketch to a real structure, we chose a layered architecture (Figure~\ref{fig:arch}). The top layer holds the screens and their Riverpod controllers, in four feature folders: \texttt{auth}, \texttt{children}, \texttt{stories} and \texttt{reading}. We kept one strict rule here. A screen or controller never imports \texttt{http}, Firebase, Groq or Cloudflare code; it only calls an interface such as \texttt{StoryGenerationService} or \texttt{SpeechToTextService}, or a repository interface from the data layer. Which adapter sits behind each interface is decided in a single file, \texttt{app/providers.dart}. We did this because we could not be sure the free plans would last the whole year. If Groq changes its free plan, the fix is one new adapter class and one changed line in \texttt{providers.dart}. The scorer sits in the \texttt{algorithms} folder as plain Dart, which made it easy to write its tests first, and all the age rules live together in \texttt{AgeExperiencePolicy}.
 
 \begin{figure}[H]
 	\centering
@@ -19,29 +19,29 @@ For the detailed design we chose a layered architecture, shown in Figure~\ref{fi
 	\label{fig:arch}
 \end{figure}
 
-The backups are part of this design. \texttt{SceneDrawer} asks \texttt{FluxIllustrator} for a picture and turns to \texttt{PlaceholderIllustrator} when FLUX fails. \texttt{SpeechToTextWithFallback} holds both \texttt{GroqWhisperTranscriber} and \texttt{DeviceSpeechRecognizer} behind the same interface, so the reading controller does not know, and does not need to know, which of the two produced the text. The parental gate is also part of the architecture rather than of a single screen: the router (\texttt{router.dart}) checks on every screen change whether the parent is logged in and whether the parent area is unlocked (Figure~\ref{fig:guard}).
+The backups are built into this structure. \texttt{SceneDrawer} asks \texttt{FluxIllustrator} for a picture and turns to \texttt{PlaceholderIllustrator} when FLUX fails. \texttt{SpeechToTextWithFallback} holds both \texttt{GroqWhisperTranscriber} and \texttt{DeviceSpeechRecognizer} behind one interface, so the reading controller never knows which of the two produced the text. The parental gate is also part of the architecture rather than one screen. On every screen change, the router in \texttt{router.dart} checks whether a parent is signed in and whether the parent area is unlocked, and redirects if needed. Figure~\ref{fig:guard} draws these checks as a decision tree taken from the code.
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.85\linewidth,height=0.6\textheight,keepaspectratio]{figures/uml/router_guard.png}
+	\includegraphics[width=\linewidth,height=0.6\textheight,keepaspectratio]{figures/uml/router_guard.png}
 	\caption{Activity diagram of the router checks (log-in and parental gate)}
 	\label{fig:guard}
 \end{figure}
 
-The app is installed on the phone as an APK, built with \texttt{flutter build apk -{}-dart-define-from-file=env/dev.json}. Figure~\ref{fig:deploy} shows where each part runs. Approved stories are read completely from the phone, so the reading part works even in airplane mode.
+For deployment, the app is built as an APK with \texttt{flutter build apk -{}-dart-define-from-file=env/dev.json} and installed on the phone. In the deployment diagram (Figure~\ref{fig:deploy}) the phone is a device node. Inside it, the Flutter runtime is the execution environment that holds three artifacts: the APK, the SQLite file and the picture files. The phone's text-to-speech engine and speech recogniser are operating-system services reached through platform channels. The three cloud services are separate nodes, joined to the phone by HTTPS communication paths. Since approved stories are read entirely from the phone, the reading part keeps working in airplane mode.
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.85\linewidth,height=0.6\textheight,keepaspectratio]{figures/uml/deployment.png}
+	\includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{figures/uml/deployment.png}
 	\caption{Deployment diagram}
 	\label{fig:deploy}
 \end{figure}
 
 \section{Design Models}
-We used an object oriented approach, so this section gives the activity, class, sequence and state transition diagrams.
+We followed an object oriented approach, so the design is described with activity, class, sequence and state transition diagrams.
 
 \subsection{Activity Diagram}
-Figure~\ref{fig:act-story} shows how a parent creates a story. The draft is saved before going online, the child's name is replaced, and a placeholder is used when a picture fails. Figure~\ref{fig:act-read} shows how a child reads a story. The age group decides whether the child listens or reads, and in Reader Mode the text comes from Whisper or from the phone.
+Both activity diagrams use swimlanes, so it is clear who performs each step. In Figure~\ref{fig:act-story} the parent writes the input, the app checks it, saves the draft and hides the child's name, Groq writes the pages, and Cloudflare draws one picture per page inside a loop. A failed picture is replaced by a placeholder without stopping the loop, while a failed story ends in FAILED. The last decision belongs to the parent: approve, or make a new version or delete.
 
 \begin{figure}[H]
 	\centering
@@ -49,6 +49,8 @@ Figure~\ref{fig:act-story} shows how a parent creates a story. The draft is save
 	\caption{Activity diagram: creating and approving a story}
 	\label{fig:act-story}
 \end{figure}
+
+Reading a story is drawn in Figure~\ref{fig:act-read}. After the child chooses a story, the app branches on the age group. The 2 to 4 branch is a simple loop that reads each page aloud. The 5 to 7 branch loops over pages too, but each pass waits for the child to read, gets the text from Groq Whisper or the phone's recogniser, deletes the recording, scores the words and colours them. Both branches meet again where the reading session and stars are saved.
 
 \begin{figure}[H]
 	\centering
@@ -58,7 +60,7 @@ Figure~\ref{fig:act-story} shows how a parent creates a story. The draft is save
 \end{figure}
 
 \subsection{Class Diagram}
-The full class diagram is too large for one page, so we give it in five parts. Figure~\ref{fig:class-services} shows the service interfaces for story text, pictures and voice, with their adapters. Figure~\ref{fig:class-speech} shows the speech-to-text classes: \texttt{SpeechToTextWithFallback} is itself a \texttt{SpeechToTextService} and holds a primary and a backup service. Figure~\ref{fig:class-core} shows the classes that create a story. Figure~\ref{fig:class-scoring} shows the reading and scoring classes and the age policy. Figure~\ref{fig:class-models} shows the data classes and their multiplicities: a child has many stories, and a story has exactly 12 scenes.
+One page is not enough for the whole class diagram, so it is split into five parts. The service interfaces and their adapters are in Figure~\ref{fig:class-services}; each adapter realises one interface. Speech-to-text gets its own part (Figure~\ref{fig:class-speech}), because \texttt{SpeechToTextWithFallback} both realises \texttt{SpeechToTextService} and holds two other instances of it, a primary and a fallback. In the story creation classes (Figure~\ref{fig:class-core}), the controller is a Riverpod notifier that obtains its services through providers, so its links are drawn as dashed dependencies with the stereotype \emph{use}; \texttt{SceneDrawer} keeps its services as fields, so its links are associations. The reading and scoring classes with the age policy are in Figure~\ref{fig:class-scoring}, and the data classes with their multiplicities are in Figure~\ref{fig:class-models}: a child has many stories, and a story is composed of exactly 12 scenes.
 
 \begin{figure}[H]
 	\centering
@@ -76,7 +78,7 @@ The full class diagram is too large for one page, so we give it in five parts. F
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.9\linewidth]{figures/uml/class_core.png}
+	\includegraphics[width=\linewidth]{figures/uml/class_core.png}
 	\caption{Class diagram: story creation}
 	\label{fig:class-core}
 \end{figure}
@@ -96,7 +98,7 @@ The full class diagram is too large for one page, so we give it in five parts. F
 \end{figure}
 
 \subsection{Sequence Diagram}
-Figure~\ref{fig:seq-story} shows how a story is written, from the Create story button to the READY status or the FAILED status. Figure~\ref{fig:seq-draw} shows how the 12 pictures are drawn, with the placeholder as backup. Figure~\ref{fig:seq-read} shows how one page is read and changed into text, with the phone recogniser as backup. Figure~\ref{fig:seq-score} shows how the words are checked and how the stars are saved after the last page.
+The four sequence diagrams follow the main runtime paths. Writing a story (Figure~\ref{fig:seq-story}) runs from the Create story button to either READY or FAILED. Drawing the 12 pictures, with the placeholder as backup, is in Figure~\ref{fig:seq-draw}. Reading one page and turning it into text, with the phone recogniser as backup, is in Figure~\ref{fig:seq-read}. The last one (Figure~\ref{fig:seq-score}) covers checking the words and saving the stars after the final page.
 
 \begin{figure}[H]
 	\centering
@@ -127,7 +129,7 @@ Figure~\ref{fig:seq-story} shows how a story is written, from the Create story b
 \end{figure}
 
 \subsection{State Transition Diagram}
-Figure~\ref{fig:state-story} shows the status of a story, as written in the code of \texttt{StoryStatus.canMoveTo}. The approval is saved separately, so a story can be READY but not yet approved. Figure~\ref{fig:state-reader} shows the steps of one page in Reader Mode.
+A story's status is drawn in Figure~\ref{fig:state-story}, exactly as the code allows it in \texttt{StoryStatus.canMoveTo}. Approval is stored separately from the status, which is why a story can be READY and still wait for the parent. The steps of one page in Reader Mode are in Figure~\ref{fig:state-reader}.
 
 \begin{figure}[H]
 	\centering
@@ -144,10 +146,10 @@ Figure~\ref{fig:state-story} shows the status of a story, as written in the code
 \end{figure}
 
 \section{Data Design}
-All app data stays on the phone in one SQLite database, \texttt{kidslearn.db}, which we use through the \texttt{sqflite} package. The database is at version 5 now. It reached version 5 in steps (child profiles first, then stories and scenes, reading sessions, motion, and finally the favourite character), and for each step we wrote an upgrade that keeps the old rows. A test upgrades a real version 4 database to check this. Pictures are not stored inside the database; they are saved as files in the app's folder, and the database only keeps their paths. The parent's account lives in Firebase Authentication, and no child data is sent there.
+All app data is kept on the phone in one SQLite database, \texttt{kidslearn.db}, through the \texttt{sqflite} package. The database is now at version 5. It got there in steps: child profiles first, then stories and scenes, reading sessions, motion, and finally the favourite character. For each step we wrote an upgrade that keeps the old rows, and one test upgrades a real version 4 database to prove it. Pictures are not stored inside the database. They are files in the app's own folder, and the database keeps only their paths. The parent's account is in Firebase Authentication, and no child data goes there.
 
 \subsection{Data Flow Diagrams}
-Figure~\ref{fig:dfd0} is the context diagram (level 0). It shows the whole app as one process and the data that goes between the app and the five outside entities: the parent, the child, Firebase, Groq and Cloudflare. Figure~\ref{fig:dfd1} opens this process into five processes and four data stores. The story request leaves process 2.0 only after the child's real name has been replaced, and the child's recording leaves process 5.0 together with the page text, so Whisper knows which words to expect.
+The DFDs use the DeMarco--Yourdon notation: circles are processes, rectangles are external entities, open rectangles are data stores, and every arrow carries a named data flow. The context diagram (level 0, Figure~\ref{fig:dfd0}) treats the whole app as process 0 and shows what passes between it and the five external entities. At level 1 (Figure~\ref{fig:dfd1}) process 0 is split into five processes and four data stores. To keep the lines from crossing, Groq API and the Child profiles store are each drawn twice, marked with a small extra line as DFD convention allows. Two flows matter most for privacy: the story request leaves process 2.0 only after the child's name has been replaced, and the recording leaves process 5.0 together with the page text, so Whisper knows which words to expect.
 
 \begin{figure}[H]
 	\centering
@@ -164,7 +166,7 @@ Figure~\ref{fig:dfd0} is the context diagram (level 0). It shows the whole app a
 \end{figure}
 
 \subsection{Database Tables}
-Figure~\ref{fig:er} shows the four tables and how they are related. The column \texttt{parent\_id} holds the Firebase user ID of the parent, and a story always has exactly 12 scenes. Table~\ref{tab:dd} lists the tables in alphabetical order with their columns.
+The four tables and their relationships are in Figure~\ref{fig:er}. The column \texttt{parent\_id} holds the parent's Firebase user ID, and every story has exactly 12 scenes. Table~\ref{tab:dd} lists the columns of each table, with the tables in alphabetical order.
 
 \begin{figure}[H]
 	\centering
@@ -218,7 +220,7 @@ Figure~\ref{fig:er} shows the four tables and how they are related. The column \
 \end{longtable}
 
 \section{Domain Model}
-Figure~\ref{fig:domain} gives the domain model of KidsLearn AI. It shows the main ideas of the problem and how they are related, before any code or table design. A parent adds one or more child profiles, and a story is written for one child from one story input (a situation text or a value). A story may have a favourite character as its hero, always has one character sheet and is made of exactly 12 scenes, each shown with one picture. When a child reads a story, a reading session is made, and in Reader Mode every page word gets a word result with its similarity and its colour.
+The domain model in Figure~\ref{fig:domain} describes the ideas of the problem itself, before any code or tables. A parent adds one or more child profiles. A story is written for one child from one story input, which is either a situation text or a value. It may have a favourite character as its hero, always has one character sheet, and is made of exactly 12 scenes, each shown with one picture. Every time a child reads a story, a reading session is created; in Reader Mode each page word also gets a word result with its similarity and colour.
 
 \begin{figure}[H]
 	\centering
@@ -227,4 +229,4 @@ Figure~\ref{fig:domain} gives the domain model of KidsLearn AI. It shows the mai
 	\label{fig:domain}
 \end{figure}
 
-The domain model is close to the database, with three differences. The story input, the favourite character and the character sheet are saved as columns of the \texttt{stories} table rather than as their own tables. The picture is a file on the phone, and only its path is a column of \texttt{scenes}. Word results are worked out by the PhoneticScorer while the child reads and are shown on the screen, but only their totals (words read and stars) are saved in \texttt{reading\_sessions}.
+The database follows the domain model closely, with three differences. The story input, the favourite character and the character sheet are columns of the \texttt{stories} table instead of separate tables. A picture is a file on the phone, so only its path is stored, as a column of \texttt{scenes}. Word results are computed by the PhoneticScorer while the child reads and are shown on the screen, but only their totals (words read and stars) are saved in \texttt{reading\_sessions}.

@@ -3,33 +3,37 @@
 !pragma layout smetana
 hide empty members
 hide circle
+skinparam defaultFontSize 14
 interface StoryGenerationService <<interface>> {
-  +generateNarrative(prompt): NarrativeResult
+  +generateNarrative(prompt: StoryPrompt): NarrativeResult
 }
 class GroqStoryGenerator {
-  -apiKey: String
-  -modelId: String
-  +generateNarrative(prompt): NarrativeResult
+  +apiKey: String
+  +modelId: String
+  +generateNarrative(prompt: StoryPrompt): NarrativeResult
 }
 interface IllustrationService <<interface>> {
   +renderScene(prompt, sheet, seed): SceneImage
 }
 class FluxIllustrator {
-  +styleText: String
-  +buildPrompt(): String
+  +accountId: String
+  +apiToken: String
+  +renderScene(prompt, sheet, seed): SceneImage
 }
 class PlaceholderIllustrator {
-  +renderScene(...): SceneImage
+  +renderScene(prompt, sheet, seed): SceneImage
 }
 interface TextToSpeechService <<interface>> {
-  +speak(text): bool
+  +speak(text, language): bool
   +stop()
 }
 class DeviceTtsNarrator {
-  +speak(text): bool
+  +speak(text, language): bool
+  +stop()
 }
 StoryGenerationService <|.. GroqStoryGenerator
 IllustrationService <|.. FluxIllustrator
 IllustrationService <|.. PlaceholderIllustrator
 TextToSpeechService <|.. DeviceTtsNarrator
+GroqStoryGenerator -[hidden]down- TextToSpeechService
 @enduml

@@ -1,4 +1,4 @@
-We built KidsLearn AI with Flutter and Dart for Android, using Riverpod for state, \texttt{go\_router} for the screens and the parental gate, and \texttt{sqflite} for the database on the phone. Table~\ref{tab:tools} lists the tools and the reason we chose each one. All model IDs are kept in one file, \texttt{lib/app/app\_config.dart}. The API keys are read from \texttt{env/dev.json} when the app is built, and they are never written in the source code. This chapter describes the main algorithms, the external APIs and the testing.
+The app is written in Dart with Flutter and runs on Android. Riverpod holds the state, \texttt{go\_router} moves between screens and runs the parental gate check, and \texttt{sqflite} stores the data on the phone. The tools and our reason for each are in Table~\ref{tab:tools}. Model IDs are kept in one place, \texttt{lib/app/app\_config.dart}, and the API keys come from \texttt{env/dev.json} at build time, so they never appear in the source code. The rest of the chapter explains the main algorithms, the external APIs and how we tested the app.
 
 \begin{table}[H]
 	\centering
@@ -30,7 +30,7 @@ We built KidsLearn AI with Flutter and Dart for Android, using Riverpod for stat
 \end{table}
 
 \section{Algorithm Design}
-The most important algorithm in the project is the PhoneticScorer, which decides the colour of each word the child reads. Before the pseudocode, Figure~\ref{fig:example} follows one real reading through its four steps. The numbers in the figure are not made up for the report; we got them by running our scorer on these exact sentences.
+The PhoneticScorer is the algorithm that decides the colour of every word a child reads, and it is the part of the project we spent the most time on. Figure~\ref{fig:example} walks through one real reading in four steps. We produced its numbers by running our scorer on these two sentences.
 
 \begin{figure}[H]
 	\centering
@@ -39,7 +39,7 @@ The most important algorithm in the project is the PhoneticScorer, which decides
 	\label{fig:example}
 \end{figure}
 
-Algorithm~\ref{alg:score} gives the scorer itself, Algorithm~\ref{alg:align} the word matching it uses, and Algorithm~\ref{alg:lev} the distance with half cost for child sound mistakes. Algorithm~\ref{alg:story} shows the steps of creating one story.
+The pseudocode comes in four parts. Algorithm~\ref{alg:score} is the scorer, which calls the word matching in Algorithm~\ref{alg:align} and the half-cost distance in Algorithm~\ref{alg:lev}. Algorithm~\ref{alg:story} is not part of the scorer; it lists the steps the app takes to create one story.
 
 \begin{algorithm}[H]
 \caption{PhoneticScorer.scoreSentence}
@@ -158,7 +158,7 @@ Table~\ref{tab:apis} describes the third-party APIs and SDKs used in the app, wi
 \end{longtable}
 
 \section{Testing Details}
-We tested KidsLearn AI at two levels. Automated tests run on the laptop with fake online services, and we also tested the app by hand on the Android emulator and, from 18 November, on a real Pixel 7 phone. Every module has automated tests written with \texttt{flutter\_test}. For the scorer we wrote the tests first and only then the code, starting with simple cases such as equal words and moving to skipped and repeated words. None of the automated tests call the real online services, partly because each real call would use up the free limit. Each service test gives the adapter a fake HTTP client that returns a prepared answer, for example a story, a ``busy'' error (HTTP 429) or a broken JSON answer. The database tests use a real SQLite engine on the laptop through \texttt{sqflite\_common\_ffi}. Before every commit, the code analysis (\texttt{flutter analyze}) must show zero issues.
+Testing happened at two levels. Automated tests run on the laptop with fake online services, and we also checked the app by hand on the Android emulator and, from 18 November, on a real Pixel 7. Every module has tests written with \texttt{flutter\_test}. For the scorer we wrote the tests before the code, starting from easy cases such as two equal words and working up to skipped and repeated words. No automated test calls a real online service. One reason is cost, since every real call eats into the free limit. Instead, each service test hands the adapter a fake HTTP client that returns a prepared answer: a good story, a ``busy'' error (HTTP 429) or broken JSON. The database tests run a real SQLite engine on the laptop through \texttt{sqflite\_common\_ffi}. We also had a rule that \texttt{flutter analyze} must report zero issues before any commit.
 
 On 27 November 2026 all 339 tests passed, and \texttt{flutter analyze} showed ``No issues found!''. Table~\ref{tab:testcount} shows how the tests are divided over the code.
 
@@ -180,11 +180,11 @@ On 27 November 2026 all 339 tests passed, and \texttt{flutter analyze} showed ``
 \end{table}
 
 \subsection{Unit Testing}
-In unit testing we test one class at a time. For each group below we give the objective and the test cases from our test files. ``Pass'' means that the test passed in the run of 27 November 2026.
+A unit test checks one class on its own. Each group below gives its objective and the cases from our test files, and ``Pass'' refers to the run of 27 November 2026.
 
 Unit Testing 1: Word matching (\texttt{WordAligner})
 
-Testing Objective: To ensure that skipped, extra and repeated words do not change the result of the other words (FR-SCORE-08).
+Testing Objective: A skipped, extra or repeated word should not change the result of any other word (FR-SCORE-08).
 
 \begin{table}[H]
 	\centering
@@ -205,7 +205,7 @@ Testing Objective: To ensure that skipped, extra and repeated words do not chang
 
 Unit Testing 2: Distance with child sound mistakes (\texttt{Levenshtein}, \texttt{ChildSoundSwaps})
 
-Testing Objective: To ensure that the normal distance is correct, that a child sound change costs 0.5, and that other changes still cost 1 (FR-SCORE-02).
+Testing Objective: Check the normal distance, check that a child sound change costs 0.5, and check that every other change still costs 1 (FR-SCORE-02).
 
 \begin{table}[H]
 	\centering
@@ -226,11 +226,11 @@ Testing Objective: To ensure that the normal distance is correct, that a child s
 
 Unit Testing 3: Double Metaphone (\texttt{DoubleMetaphone})
 
-Testing Objective: To ensure that each rule of our Double Metaphone code gives the expected sound code (FR-SCORE-01). There are 15 tests, one for each group of rules. For example: PH sounds like F, GH is silent except at the start, C is S before E, I or Y and K otherwise, KN, GN, PN and WR lose the first letter, MB at the end loses the B, double letters count once, and words that sound the same get the same code. All 15 tests pass.
+Testing Objective: Each rule in our Double Metaphone code has to produce the expected sound code (FR-SCORE-01). There are 15 tests, one for each group of rules. For example: PH sounds like F, GH is silent except at the start, C is S before E, I or Y and K otherwise, KN, GN, PN and WR lose the first letter, MB at the end loses the B, double letters count once, and words that sound the same get the same code. All 15 tests pass.
 
 Unit Testing 4: Word results (\texttt{PhoneticScorer})
 
-Testing Objective: To ensure that every word gets the correct result for its similarity (FR-SCORE-03, FR-SCORE-04).
+Testing Objective: Every word must get the result that matches its similarity (FR-SCORE-03, FR-SCORE-04).
 
 \begin{table}[H]
 	\centering
@@ -254,7 +254,7 @@ Testing Objective: To ensure that every word gets the correct result for its sim
 
 Unit Testing 5: Name replacement and story request (\texttt{StoryPromptBuilder})
 
-Testing Objective: To ensure that the child's real name never appears in a request, and that the hero and the word rules reach the model (FR-STORY-08, FR-STORY-10).
+Testing Objective: The child's real name must never reach a request, while the hero and the word rules must (FR-STORY-08, FR-STORY-10).
 
 \begin{table}[H]
 	\centering
@@ -278,11 +278,11 @@ Testing Objective: To ensure that the child's real name never appears in a reque
 
 Unit Testing 6: Story input check (\texttt{StoryInputCheck})
 
-Testing Objective: To ensure that too-short or too-long input is stopped before any request (FR-STORY-05). Six tests check that empty text with no value is rejected, short text is rejected even with a value, text over 300 characters is rejected, spaces around the text are not counted, a value alone is accepted, and 15 letters of text with no value is accepted. All six tests pass.
+Testing Objective: Input that is too short or too long is stopped before any request is sent (FR-STORY-05). Six tests check that empty text with no value is rejected, short text is rejected even with a value, text over 300 characters is rejected, spaces around the text are not counted, a value alone is accepted, and 15 letters of text with no value is accepted. All six tests pass.
 
 Unit Testing 7: Service adapters with a fake network
 
-Testing Objective: To ensure that each adapter sends the right request and changes every failure into a simple message (FR-STORY-02, FR-ILLUS-01, FR-ILLUS-04, FR-STT-02, FR-STT-04).
+Testing Objective: Each adapter sends the right request and turns every kind of failure into a simple message (FR-STORY-02, FR-ILLUS-01, FR-ILLUS-04, FR-STT-02, FR-STT-04).
 
 \begin{table}[H]
 	\centering
@@ -336,7 +336,7 @@ We did the functional tests by hand on the Android emulator (Pixel 7a) and, from
 \end{longtable}
 
 \subsection{Business Rules Testing}
-We used decision tables for the rules that depend on more than one condition. Each column of a table is one rule, and each rule is covered by at least one automated test.
+Three rules depend on several conditions at once, so we wrote them as decision tables. A column is one rule, and every rule has at least one automated test.
 
 \begin{table}[H]
 	\centering
@@ -390,11 +390,11 @@ We used decision tables for the rules that depend on more than one condition. Ea
 Read again keeps the best stars for a page, and stars are never taken away. We tested the story status rule (Figure~\ref{fig:state-story}) in the same way: the normal path and Try again are allowed, but skipping GENERATING or going back to DRAFT is not allowed.
 
 \subsection{Integration Testing}
-Integration tests check that classes work together correctly. Most of these tests use the real controllers and a real SQLite database, with fake online services.
+The integration tests put several real classes together. Most of them use the real controllers and a real SQLite database, and only the online services are fake.
 
 Integration Testing 1: Story creation
 
-Testing Objective: To ensure that \texttt{StoryCreationController}, \texttt{StoryPromptBuilder}, \texttt{SceneDrawer}, the SQLite story repository and the picture file store work together. The tests check the following, and all of them pass:
+Testing Objective: Check that \texttt{StoryCreationController}, \texttt{StoryPromptBuilder}, \texttt{SceneDrawer}, the SQLite story repository and the picture file store work together. The tests check the following, and all of them pass:
 \begin{itemize}[noitemsep]
 	\item The story is saved as DRAFT first, then GENERATING, then READY.
 	\item Every page gets a FLUX picture file before the story is READY.
@@ -406,11 +406,11 @@ Testing Objective: To ensure that \texttt{StoryCreationController}, \texttt{Stor
 
 Integration Testing 2: Speech with backup
 
-Testing Objective: To ensure that \texttt{SpeechToTextWithFallback} uses Whisper while it works, asks the child to read once more and changes to the phone when Whisper is down, does not change when Whisper only heard nothing, and passes on a problem of the phone recogniser. All tests pass.
+Testing Objective: Confirm that \texttt{SpeechToTextWithFallback} uses Whisper while it works, asks the child to read once more and changes to the phone when Whisper is down, does not change when Whisper only heard nothing, and passes on a problem of the phone recogniser. All tests pass.
 
 Integration Testing 3: Reader Mode screen
 
-Testing Objective: To ensure that the Reader screen, \texttt{ReadingController}, the scorer and the story finisher work together. With a fake speech service, the widget tests check five cases, and all pass:
+Testing Objective: Check that the Reader screen, \texttt{ReadingController}, the scorer and the story finisher work together. With a fake speech service, the widget tests check five cases, and all pass:
 \begin{itemize}[noitemsep]
 	\item A child of 5--7 who reads correctly sees every word turn green.
 	\item A skipped word turns soft coral and the phone says it.
@@ -421,11 +421,11 @@ Testing Objective: To ensure that the Reader screen, \texttt{ReadingController},
 
 Integration Testing 4: Database upgrade
 
-Testing Objective: To ensure that a phone keeps its stories when the database changes. A test makes a real version 4 database with stories, opens it with the new app code, and checks that the column \texttt{stories.favourite\_character} is added and every story is kept. We saw the same result on the Pixel 7 (FT-13).
+Testing Objective: A phone must keep its stories when the database structure changes. A test makes a real version 4 database with stories, opens it with the new app code, and checks that the column \texttt{stories.favourite\_character} is added and every story is kept. We saw the same result on the Pixel 7 (FT-13).
 
 Integration Testing 5: Real online services
 
-Testing Objective: To ensure that the adapters also work with the real services. We did these checks by hand, because each one uses some of the free limit.
+Testing Objective: The adapters must also work against the real services. We did these checks by hand, because each one uses some of the free limit.
 \begin{itemize}[noitemsep]
 	\item 28 October: a real Groq call returned a correct story.
 	\item 10 November: a real Whisper call through \texttt{GroqWhisperTranscriber} returned the correct text in 2.1 seconds.
@@ -434,8 +434,8 @@ Testing Objective: To ensure that the adapters also work with the real services.
 
 \subsection{Evaluation with a Child}
 \label{sec:pilot}
-The most useful test of the semester happened at home. On 25 November 2026 our six-year-old cousin read stories in Reader Mode on the Pixel 7. By our judgement he read well for his age, yet the app marked 7 words soft coral and 10 words amber over 4 pages. When we looked at the transcripts, several of the ``mistakes'' were ordinary child sounds, such as ``Mando'' for ``Mango''. We changed three things the same day. The page text now goes to Whisper as a hint, eleven child sound changes cost only half a mistake, and the NEAR\_MISS limit went down from 0.55 to 0.50. In the next session the same child read 6 pages and got 0 soft coral words and 1 amber word. This was one child and a few pages, so it shows that the change helped him, but it does not measure the scorer's accuracy in general.
+We learned the most from a test at home. On 25 November 2026 our six-year-old cousin read stories in Reader Mode on the Pixel 7. To us he read well for his age, but the app gave him 7 soft coral words and 10 amber words over 4 pages. Reading the transcripts, we saw that several of these ``mistakes'' were ordinary child sounds, like ``Mando'' for ``Mango''. We made three changes that same day. The page text now goes to Whisper as a hint, eleven child sound changes cost only half a mistake, and the NEAR\_MISS limit went down from 0.55 to 0.50. In the next session the same child read 6 pages and got 0 soft coral words and 1 amber word. This was one child and a few pages, so it shows that the change helped him, but it does not measure the scorer's accuracy in general.
 
-The same session showed that some story words were too hard for him. After we added a word rule for each age group, a new story for a child of 5 to 7 had 20 to 25 words on each page and only 3 long words in 12 pages. Writing a 12-page story took about 3 seconds.
+That session also showed that some story words were too hard for him. After we added a word rule for each age group, a new story for a child of 5 to 7 had 20 to 25 words on each page and only 3 long words in 12 pages. Writing a 12-page story took about 3 seconds.
 
-We also checked speed. On a laptop the scorer needed 0.75 ms for one sentence, far below the 300 ms limit in NFR-PERF-01. On 18 November the Pixel 7 drew 5,124 frames with the effects on and only 1 of them was slow, so the frame-drop switch did not turn the effects off by mistake.
+Speed was checked as well. On a laptop the scorer needed 0.75 ms for one sentence, far below the 300 ms limit in NFR-PERF-01. On 18 November the Pixel 7 drew 5,124 frames with the effects on and only 1 of them was slow, so the frame-drop switch did not turn the effects off by mistake.

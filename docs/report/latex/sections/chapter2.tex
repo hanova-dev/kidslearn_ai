@@ -1,7 +1,7 @@
-This chapter gives the requirements of the part of KidsLearn AI built in the seventh semester. The functional requirements describe what the app does, module by module, and the non-functional requirements describe its reliability, usability, performance, security and maintainability. All requirement IDs are taken from our SRS v1.2 \cite{srs}, which follows IEEE Std 830 \cite{ieee830}, so each requirement can be traced back to the SRS.
+The requirements below cover only the part of KidsLearn AI that we built in the seventh semester. We list what the app must do module by module, and then the quality requirements for reliability, usability, performance, security and maintainability. Every ID comes from our SRS v1.2 \cite{srs}, which was written in the IEEE Std 830 format \cite{ieee830}, so a reader can look up any requirement there.
 
 \section{Use-case/Event Response Table/Storyboarding}
-Since KidsLearn AI is an interactive app, we used use cases as the main technique and supported them with a storyboard. The storyboard is our screen design document, ``KidsLearn AI App Screens v3'' (24 pages, each screen in a day and a night version), and for every screen in it we wrote down which requirements it serves. The app has three kinds of users, given in Table~\ref{tab:users}.
+KidsLearn AI is mostly about what users do on screens, so use cases were our main way of finding requirements, with a storyboard alongside them. The storyboard came from our screen design document, ``KidsLearn AI App Screens v3''. It has 24 pages, and every screen is drawn twice, once for day and once for night. Next to each screen we noted the requirements it serves. Three kinds of users came out of this work (Table~\ref{tab:users}).
 
 \begin{table}[H]
 	\centering
@@ -22,11 +22,13 @@ Since KidsLearn AI is an interactive app, we used use cases as the main techniqu
 \end{table}
 
 \subsection{Use Cases}
-Figure~\ref{fig:uc-parent} shows the use cases of the parent and Figure~\ref{fig:uc-child} shows the use cases of the child. Firebase Authentication, the Groq API and Cloudflare Workers AI appear as system actors. Tables~\ref{tab:uc-create} and \ref{tab:uc-read} describe the two main use cases in detail.
+The parent's use cases are in Figure~\ref{fig:uc-parent}, one ellipse for each goal. Reset password is an optional extension of Log in, Pick favourite character is an optional extension of Create story, and Create story always includes Pass parental gate, because the gate stands in front of every parent screen. Firebase Authentication, the Groq API and Cloudflare Workers AI take part as secondary system actors.
+
+On the child's side (Figure~\ref{fig:uc-child}) we used actor generalisation. Listener child and Reader child are both kinds of Child, so they share Choose profile and Open story from path map. Only a Listener has Listen to story, and only a Reader has Read page aloud, which always includes See word colours. Both end with Earn stars. Read page aloud is the one use case that needs a speech service: Groq Whisper first, and the phone's recogniser when Whisper is not available. Tables~\ref{tab:uc-create} and \ref{tab:uc-read} write out the two main use cases step by step.
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{figures/uml/usecase.png}
+	\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{figures/uml/usecase.png}
 	\caption{Use case diagram of the parent}
 	\label{fig:uc-parent}
 \end{figure}
@@ -72,9 +74,9 @@ Figure~\ref{fig:uc-parent} shows the use cases of the parent and Figure~\ref{fig
 
 \subsection{Storyboard}
 \label{sec:ui}
-The storyboard below follows the screens of the running app in the order a family uses them. The images were taken on the Pixel 7 phone and the Android emulator. The main objects and actions of every screen are listed in Appendix~A.
+For the storyboard we took screenshots of the running app on the Pixel 7 and on the Android emulator, and put them in the order a family meets them. Appendix~A lists the buttons and other objects on each screen and what they do.
 
-First the parent opens the app, logs in or signs up, adds a child with a buddy and an age group, and answers a sum at the parental gate (Figure~\ref{fig:ui-start}).
+The parent starts at the splash screen, then logs in or signs up. After adding a child (name, buddy, age group), the parent answers a sum at the parental gate to reach the parent area (Figure~\ref{fig:ui-start}).
 
 \begin{figure}[H]
 	\centering
@@ -86,7 +88,7 @@ First the parent opens the app, logs in or signs up, adds a child with a buddy a
 	\label{fig:ui-start}
 \end{figure}
 
-Next the parent writes a situation or picks a value and a favourite character. Story generating shows the writing and drawing steps, Story preview shows every page with Approve, Make a new version and Delete, and the Story library shows all stories with a status label (Figure~\ref{fig:ui-story}). The Story generating screens were taken when stories had 6 pages; the screen is the same for 12 pages.
+To make a story, the parent writes a situation or picks a value, and can pick a favourite character too. While the story is being made, the Story generating screen ticks off the writing step and then fills in small pictures as they are drawn. Story preview lists every page with the Approve, Make a new version and Delete buttons, and the Story library keeps all stories with a status label (Figure~\ref{fig:ui-story}). We took the Story generating screenshots when stories still had 6 pages; at 12 pages the screen looks the same.
 
 \begin{figure}[H]
 	\centering
@@ -98,7 +100,7 @@ Next the parent writes a situation or picks a value and a favourite character. S
 	\label{fig:ui-story}
 \end{figure}
 
-On the child side, the child taps his or her card on Who's reading and opens the glowing story on the path map. In the story viewer a Listener child hears the page while the picture moves, and simple effects such as butterflies are drawn over the picture (Figure~\ref{fig:ui-child}).
+A child begins by tapping their own card on Who's reading. The path map then shows their approved stories, and the next one to read glows. For a Listener, the story viewer reads the page aloud while the picture moves, sometimes with an effect such as butterflies on top (Figure~\ref{fig:ui-child}).
 
 \begin{figure}[H]
 	\centering
@@ -110,7 +112,7 @@ On the child side, the child taps his or her card on Who's reading and opens the
 	\label{fig:ui-child}
 \end{figure}
 
-A Reader child taps the microphone and sees ``I'm listening\ldots''. After stop, each word is coloured and a message shows the word to practise. The third screen was taken in airplane mode, where the phone's recogniser did the work. Story complete shows the words read and the stars (Figure~\ref{fig:ui-reader}). Every screen also has a night version (Figure~\ref{fig:ui-more}).
+In Reader Mode the child taps the microphone and the screen says ``I'm listening\ldots''. After the child taps stop, every word gets its colour and a short message names the word to practise. We took the third screenshot in airplane mode, so there the phone's own recogniser produced the text. At the end, Story complete shows how many words were read and how many stars were earned (Figure~\ref{fig:ui-reader}). Figure~\ref{fig:ui-more} has the night version of Reader Mode.
 
 \begin{figure}[H]
 	\centering
@@ -131,7 +133,7 @@ A Reader child taps the microphone and sees ``I'm listening\ldots''. After stop,
 \end{figure}
 
 \section{Functional Requirements}
-The functional requirements are grouped by module. High priority means ``Must'' in the SRS and Medium means ``Should''. A few requirements changed after the SRS was written, and we say so where it happened.
+We grouped the functional requirements by module. In the SRS, High priority is written as ``Must'' and Medium as ``Should''. Where a requirement changed after the SRS was written, the change is noted next to it.
 
 \subsection{Module 1: Account, parental gate and child profiles}
 Following are the requirements for Module 1:
@@ -145,7 +147,6 @@ Following are the requirements for Module 1:
 \end{enumerate}
 
 \subsection{Module 2: Story generation}
-Following are the requirements for Module 2:
 \begin{enumerate}[noitemsep]
 	\item \textbf{FR-STORY-01 (High):} The parent shall be able to describe a habit in a short text or choose one of five values (Sharing, Honesty, Patience, Kindness, Bedtime).
 	\item \textbf{FR-STORY-02 (High):} The system shall get from \texttt{StoryGenerationService} a title, a moral value, a character sheet with one fixed line per character, and exactly 12 pages, each with page text, a picture prompt and a motion line. The page text follows the age rule, for example 22 to 25 simple words per page for age 5 to 7, and stories must be gentle and suitable for children.
@@ -159,7 +160,6 @@ Following are the requirements for Module 2:
 \end{enumerate}
 
 \subsection{Module 3: Illustration}
-Following are the requirements for Module 3:
 \begin{enumerate}[noitemsep]
 	\item \textbf{FR-ILLUS-01 (High):} The system shall call \texttt{IllustrationService.renderScene} once for each page, with the same style text and the sheet lines of the characters on that page. Names are removed from picture prompts.
 	\item \textbf{FR-ILLUS-02 (High):} The system shall save each picture as a file on the phone and save its path and source (FLUX or PLACEHOLDER) in SQLite.
@@ -169,7 +169,6 @@ Following are the requirements for Module 3:
 \end{enumerate}
 
 \subsection{Module 4: Speech-to-text}
-Following are the requirements for Module 4:
 \begin{enumerate}[noitemsep]
 	\item \textbf{FR-STT-01 (High):} The system shall record only after the child taps the microphone, and stop when the child taps stop, leaves the screen or after 20 seconds.
 	\item \textbf{FR-STT-02 (High):} The system shall send each recording to \texttt{SpeechToTextService} and get the text back, using Groq whisper-large-v3 with the page text as a hint.
@@ -180,7 +179,6 @@ Following are the requirements for Module 4:
 \end{enumerate}
 
 \subsection{Module 5: PhoneticScorer}
-Following are the requirements for Module 5:
 \begin{enumerate}[noitemsep]
 	\item \textbf{FR-SCORE-01 (High):} The system shall change the page word and the spoken word into Double Metaphone sound codes. Words with no letters, such as numbers, are compared as plain text.
 	\item \textbf{FR-SCORE-02 (High):} The system shall find the Levenshtein distance between the two sound codes, where one of 11 normal child sound changes costs 0.5 instead of 1.
@@ -191,7 +189,6 @@ Following are the requirements for Module 5:
 \end{enumerate}
 
 \subsection{Module 6: Child modes, reading aloud and stars}
-Following are the requirements for Module 6:
 \begin{enumerate}[noitemsep]
 	\item \textbf{FR-MODE-01 (High):} The system shall open stories in the story viewer for Listener children (2--4) and in Reader Mode for Reader children (5--7).
 	\item \textbf{FR-MODE-04 (High):} In Reader Mode, the system shall show Next page only after the child has read the page.
@@ -204,7 +201,6 @@ Following are the requirements for Module 6:
 \end{enumerate}
 
 \subsection{Module 7: Motion comic (extension M11)}
-Following are the requirements for Module 7:
 \begin{enumerate}[noitemsep]
 	\item \textbf{FR-MOTION-01:} Each page gets one motion line in the same story request.
 	\item \textbf{FR-MOTION-02:} A wrong motion line is replaced by a calm default and never stops the app.
@@ -219,7 +215,7 @@ Following are the requirements for Module 7:
 \end{enumerate}
 
 \section{Non-Functional Requirements}
-The following quality requirements are taken from the SRS and each of them can be checked.
+These quality requirements also come from the SRS. Each one can be checked with a test or by reading the code.
 
 \subsection{Reliability}
 \begin{itemize}[noitemsep]

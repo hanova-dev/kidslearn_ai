@@ -2,24 +2,29 @@
 !include style.iuml
 !pragma layout smetana
 left to right direction
-actor Child
+skinparam usecaseFontSize 15
+actor Child as C
+actor "Listener child\n(age 2-4)" as L
+actor "Reader child\n(age 5-7)" as R
 actor "Groq Whisper" as GW <<system>>
 actor "Phone speech\nrecogniser" as PR <<system>>
-rectangle "KidsLearn AI (child side)" {
-  usecase "Choose profile\n(Who's reading)" as C1
-  usecase "Open path map" as C2
-  usecase "Listen to story\n(age 2-4)" as C3
-  usecase "Read aloud\n(age 5-7)" as C4
+C <|-- L
+C <|-- R
+rectangle "KidsLearn AI: child side" {
+  usecase "Choose profile" as C1
+  usecase "Open story from\npath map" as C2
+  usecase "Listen to story" as C3
+  usecase "Read page aloud" as C4
   usecase "See word colours" as C5
   usecase "Earn stars" as C6
 }
-Child -- C1
-Child -- C2
-Child -- C3
-Child -- C4
-C4 ..> C5 : <<include>>
-C3 ..> C6 : <<include>>
-C4 ..> C6 : <<include>>
+C -- C1
+C -- C2
+L -- C3
+R -- C4
+C4 .> C5 : <<include>>
+C3 .> C6 : <<include>>
+C4 .> C6 : <<include>>
 C4 -- GW
 C4 -- PR
 @enduml

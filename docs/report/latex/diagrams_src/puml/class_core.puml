@@ -3,33 +3,43 @@
 !pragma layout smetana
 hide empty members
 hide circle
+skinparam defaultFontSize 14
 class StoryCreationController {
   +create(child, text, value, character)
   +regenerate(story, child)
   +retry()
 }
 class StoryPromptBuilder {
-  +systemPrompt: String
   +build(...): StoryPrompt
-  +redactName(text, name, hero)
-  +imageText(text, prompt)
-  +heroSheet(sheet, prompt)
+  +redactName(text, name, hero): String
+  +imageText(text, prompt): String
 }
 class SceneDrawer {
   +illustrator: IllustrationService
   +fallback: IllustrationService
+  +files: ImageFileStore
+  +stories: StoryRepository
   +draw(scene, sheet, seed)
 }
+interface StoryGenerationService <<interface>>
+interface IllustrationService <<interface>>
 interface StoryRepository <<interface>> {
   +saveDraft(story)
   +updateStatus(id, status)
   +saveNarrative(id, narrative)
   +saveSceneImage(id, path, source)
 }
+class ImageFileStore {
+  +save(sceneId, image): String
+}
 class SqliteStoryRepository
-StoryCreationController "1" --> "1" StoryPromptBuilder
-StoryCreationController "1" --> "1" SceneDrawer
-StoryCreationController "1" --> "1" StoryRepository
-SceneDrawer "1" --> "1" StoryRepository
+StoryCreationController ..> StoryPromptBuilder : <<use>>
+StoryCreationController ..> StoryGenerationService : <<use>>
+StoryCreationController ..> SceneDrawer : <<use>>
+StoryCreationController ..> StoryRepository : <<use>>
+SceneDrawer "1" --> "2" IllustrationService : illustrator,\nfallback
+SceneDrawer "1" --> "1" ImageFileStore : files
+SceneDrawer "1" --> "1" StoryRepository : stories
+SceneDrawer ..> StoryPromptBuilder : <<use>>
 StoryRepository <|.. SqliteStoryRepository
 @enduml

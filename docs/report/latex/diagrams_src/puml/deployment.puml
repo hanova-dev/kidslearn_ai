@@ -1,26 +1,28 @@
 @startuml deployment
 !include style.iuml
 !pragma layout smetana
+skinparam defaultFontSize 14
+skinparam nodeFontStyle bold
 left to right direction
-node "Android phone (Android 8.0 or later)" as PHONE {
-  artifact "KidsLearn AI app\n(Flutter APK)" as APP
-  database "SQLite\nkidslearn.db" as DB
-  folder "Picture files" as IMG
-  component "Android\ntext-to-speech" as TTS
-  component "Android speech\nrecogniser" as SR
-  component "Microphone" as MIC
+node "Android phone\n(Android 8.0 or later)" <<device>> as PHONE {
+  node "Flutter runtime" <<execution environment>> as RT {
+    artifact "kidslearn_ai.apk" as APK
+    artifact "kidslearn.db\n(SQLite, version 5)" as DB
+    artifact "Picture files\n(JPEG/PNG)" as IMG
+  }
+  component "Text-to-speech\nengine" <<OS service>> as TTS
+  component "Speech\nrecogniser" <<OS service>> as SR
+  node "Microphone and\nspeaker" <<device>> as MIC
 }
-cloud "Internet (HTTPS, free plans)" as NET {
-  node "Groq API\ngpt-oss-120b\nwhisper-large-v3" as GQ
-  node "Cloudflare Workers AI\nFLUX.1 schnell" as CF
-  node "Firebase\nAuthentication" as FB
-}
-APP --> DB
-APP --> IMG
-APP --> TTS
-APP --> SR
-APP --> MIC
-APP --> GQ : story request,\naudio
-APP --> CF : picture prompt
-APP --> FB : email and\npassword
+node "Groq Cloud\n(gpt-oss-120b,\nwhisper-large-v3)" <<cloud service>> as GQ
+node "Cloudflare Workers AI\n(FLUX.1 schnell)" <<cloud service>> as CF
+node "Firebase\nAuthentication" <<cloud service>> as FB
+APK ..> DB : <<use>>
+APK ..> IMG : <<use>>
+RT -- TTS : platform channel
+RT -- SR : platform channel
+RT -- MIC
+PHONE -- GQ : <<HTTPS>>
+PHONE -- CF : <<HTTPS>>
+PHONE -- FB : <<HTTPS>>
 @enduml
