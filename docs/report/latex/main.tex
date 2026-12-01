@@ -139,6 +139,35 @@
 \settowidth{\desclabelwidth}{\textbf{PO10}}
 \addtolength{\desclabelwidth}{\labelsep}
 
+% Functional requirement table in the committee's format
+% #1 identifier, #2 title, #3 requirement, #4 source, #5 rationale,
+% #6 business rule, #7 dependencies, #8 priority
+\newcommand{\FRtable}[8]{%
+\begin{table}[H]
+	\centering
+	\caption{Description of #1: #2}
+	\renewcommand{\arraystretch}{1.15}
+	\begin{tabular}[c]{|p{0.2\linewidth}|L{0.74\linewidth}|}
+		\hline
+		\textbf{Identifier} & \textbf{#1}\\
+		\hline
+		\textbf{Title} & #2 \\
+		\hline
+		\textbf{Requirement} & #3 \\
+		\hline
+		\textbf{Source} & #4 \\
+		\hline
+		\textbf{Rationale} & #5 \\
+		\hline
+		\textbf{Business Rule} & #6 \\
+		\hline
+		\textbf{Dependencies} & #7 \\
+		\hline
+		\textbf{Priority} & #8 \\
+		\hline
+	\end{tabular}
+\end{table}}
+
 % one phone screenshot inside a row of screens
 \newcommand{\phone}[2]{%
 \begin{subfigure}[t]{0.235\textwidth}

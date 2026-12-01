@@ -133,86 +133,323 @@ In Reader Mode the child taps the microphone and the screen says ``I'm listening
 \end{figure}
 
 \section{Functional Requirements}
-We grouped the functional requirements by module. In the SRS, High priority is written as ``Must'' and Medium as ``Should''. Where a requirement changed after the SRS was written, the change is noted next to it.
+The functional requirements are grouped by module. Priority High means ``Must'' in the SRS, and Medium means ``Should''. Where we changed a requirement from the SRS, the Source row says so.
 
-\subsection{Module 1: Account, parental gate and child profiles}
-Following are the requirements for Module 1:
-\begin{enumerate}[noitemsep]
-	\item \textbf{FR-AUTH-01 (High):} The parent shall be able to sign up and log in with email and password through Firebase Authentication, and ask for a password reset email. Error messages are simple sentences, never error codes.
-	\item \textbf{FR-AUTH-02 (High):} The parent shall be able to add one or more children, each with a name, a buddy animal and an age group (2--4 or 5--7).
-	\item \textbf{FR-AUTH-03 (High):} The system shall send the user to the Log in screen when a parent screen is opened and no parent is logged in. This check is done in the app router, so no screen can skip it.
-	\item \textbf{FR-AUTH-04 (High):} The system shall ask a simple sum before a parent screen opens from the child side, and shall open it only after the correct answer. A wrong answer shows a new sum. (Changed from a PIN in the SRS.)
-	\item \textbf{FR-AUTH-05 (Medium):} The system shall let the user choose which child is reading on a shared phone, showing only the children of the logged-in parent.
-	\item \textbf{FR-AUTH-06 (High):} The system shall keep the parent logged in on the phone, so a child can keep reading without internet. After a restart the app opens on Who's reading and is locked.
-\end{enumerate}
+\subsection{Module M1: Account, parental gate and child profiles}
 
-\subsection{Module 2: Story generation}
-\begin{enumerate}[noitemsep]
-	\item \textbf{FR-STORY-01 (High):} The parent shall be able to describe a habit in a short text or choose one of five values (Sharing, Honesty, Patience, Kindness, Bedtime).
-	\item \textbf{FR-STORY-02 (High):} The system shall get from \texttt{StoryGenerationService} a title, a moral value, a character sheet with one fixed line per character, and exactly 12 pages, each with page text, a picture prompt and a motion line. The page text follows the age rule, for example 22 to 25 simple words per page for age 5 to 7, and stories must be gentle and suitable for children.
-	\item \textbf{FR-STORY-03 (High):} The system shall save the story in SQLite with status DRAFT as soon as the parent submits, before going online.
-	\item \textbf{FR-STORY-04 (High):} The system shall change the status from DRAFT to GENERATING while waiting for the text, to READY when all pages have pictures, and to FAILED on an error, with a Try again button.
-	\item \textbf{FR-STORY-05 (Medium):} The system shall reject an empty or too-short text with a friendly message before calling the API. A value alone is accepted; typed text must have 15 to 300 characters.
-	\item \textbf{FR-STORY-06 (Medium):} The parent shall be able to make the story again from the same input without losing the original text.
-	\item \textbf{FR-STORY-07 (Medium):} The system shall show every new story to the parent, who can approve it, make a new version or delete it. Only approved stories shall be shown to the child.
-	\item \textbf{FR-STORY-08 (High):} The system shall replace the child's real name, in any form and case, with the buddy's name (or the favourite character's name) in every request to the language model, and shall send no other personal data.
-	\item \textbf{FR-STORY-10 (Medium):} The parent shall be able to pick one of 16 cartoon characters as the hero of the story instead of the buddy, and the same look description shall be used in every picture. (Added at our supervisor's request on 27 November 2026.)
-\end{enumerate}
+\FRtable{FR-AUTH-01}{Parent sign-up and log-in}
+{The parent shall be able to sign up and log in with email and password through Firebase Authentication, and ask for a password reset email.}
+{SRS v1.2, Section 3.1}
+{Only an adult account can create stories or change settings.}
+{Error messages are simple sentences, never error codes.}
+{FR-AUTH-03, FR-AUTH-06}{High}
 
-\subsection{Module 3: Illustration}
-\begin{enumerate}[noitemsep]
-	\item \textbf{FR-ILLUS-01 (High):} The system shall call \texttt{IllustrationService.renderScene} once for each page, with the same style text and the sheet lines of the characters on that page. Names are removed from picture prompts.
-	\item \textbf{FR-ILLUS-02 (High):} The system shall save each picture as a file on the phone and save its path and source (FLUX or PLACEHOLDER) in SQLite.
-	\item \textbf{FR-ILLUS-03 (Medium):} The system shall show ``Drawing scene N of 12'' and small pictures of the finished pages while drawing.
-	\item \textbf{FR-ILLUS-04 (High):} The system shall try a failed picture two more times (after 1 and 2 seconds) before giving up on that page. A wrong key (HTTP 401) is not retried.
-	\item \textbf{FR-ILLUS-06 (High):} When a picture cannot be drawn, the system shall save a placeholder picture so the story can still be read, and shall let the parent draw the pictures again later.
-\end{enumerate}
+\FRtable{FR-AUTH-02}{Child profile}
+{The parent shall be able to add one or more children, each with a name, a buddy animal and an age group (2--4 or 5--7).}
+{SRS v1.2, Section 3.1}
+{The age group decides the child's mode, and the buddy name replaces the child's name in requests.}
+{The name and the buddy are required. The language is English this semester.}
+{FR-STORY-08, FR-MODE-01}{High}
 
-\subsection{Module 4: Speech-to-text}
-\begin{enumerate}[noitemsep]
-	\item \textbf{FR-STT-01 (High):} The system shall record only after the child taps the microphone, and stop when the child taps stop, leaves the screen or after 20 seconds.
-	\item \textbf{FR-STT-02 (High):} The system shall send each recording to \texttt{SpeechToTextService} and get the text back, using Groq whisper-large-v3 with the page text as a hint.
-	\item \textbf{FR-STT-04 (High):} The system shall delete the recording right after it is changed into text, whether this worked or not.
-	\item \textbf{FR-STT-05 (Medium):} When the text is empty, the system shall say ``We didn't hear anything'' and show the microphone again.
-	\item \textbf{FR-STT-06 (High):} The system shall change a whole page reading into text in one request, not one word per request.
-	\item \textbf{FR-STT-07 (High):} When Whisper fails or the free limit is used up, the system shall use the phone's speech recogniser.
-\end{enumerate}
+\FRtable{FR-AUTH-03}{Parent screens only after log-in}
+{The system shall send the user to the Log in screen when a parent screen is opened and no parent is logged in.}
+{SRS v1.2, Section 3.1}
+{Story creation and settings must not be used without an account.}
+{This check is done in the app router, so no screen can skip it.}
+{FR-AUTH-01}{High}
 
-\subsection{Module 5: PhoneticScorer}
-\begin{enumerate}[noitemsep]
-	\item \textbf{FR-SCORE-01 (High):} The system shall change the page word and the spoken word into Double Metaphone sound codes. Words with no letters, such as numbers, are compared as plain text.
-	\item \textbf{FR-SCORE-02 (High):} The system shall find the Levenshtein distance between the two sound codes, where one of 11 normal child sound changes costs 0.5 instead of 1.
-	\item \textbf{FR-SCORE-03 (High):} The system shall change the distance into a similarity: 1 minus the distance divided by the length of the longer code.
-	\item \textbf{FR-SCORE-04 (High):} The system shall mark each word CORRECT (from 0.80), NEAR\_MISS (from 0.50) or TRY\_AGAIN for English.
-	\item \textbf{FR-SCORE-07 (High):} The system shall show CORRECT words in green, NEAR\_MISS words in amber and TRY\_AGAIN words in soft coral, never solid red.
-	\item \textbf{FR-SCORE-08 (High):} Before checking, the system shall match the spoken words with the page words using a word-level edit distance, so a skipped, repeated or extra word does not change the result of the other words.
-\end{enumerate}
+\FRtable{FR-AUTH-04}{Parental gate}
+{The system shall ask a simple sum before a parent screen opens from the child side, and shall open it only after the correct answer.}
+{SRS v1.2, Section 3.1. Changed from a PIN to a sum.}
+{A child must not be able to leave the child side alone. A sum is easy for a parent and needs no PIN.}
+{A wrong answer shows a new sum. The unlock ends when the app restarts.}
+{FR-AUTH-03}{High}
 
-\subsection{Module 6: Child modes, reading aloud and stars}
-\begin{enumerate}[noitemsep]
-	\item \textbf{FR-MODE-01 (High):} The system shall open stories in the story viewer for Listener children (2--4) and in Reader Mode for Reader children (5--7).
-	\item \textbf{FR-MODE-04 (High):} In Reader Mode, the system shall show Next page only after the child has read the page.
-	\item \textbf{FR-MODE-05 (High):} In Reader Mode, the system shall colour every word of the page by its result and show a message with a voice line for the weakest word.
-	\item \textbf{FR-MODE-06 (Medium):} The system shall give stars when a story is finished and save a reading session. Listener: 1 star per page. Reader: 3 stars for a page when at least 90\% of the words were read well, 2 stars from 60\%, otherwise 1.
-	\item \textbf{FR-TTS-01 (High):} The system shall read each page aloud with the phone's text-to-speech voice, without internet.
-	\item \textbf{FR-HCI-01 (High):} The system shall use an \texttt{AgeExperiencePolicy} that sets the mode, button size, text size, motion and page-text rule for each age group.
-	\item \textbf{FR-HCI-04 (High):} Back shall be at the top left and Home at the bottom centre on every child screen.
-	\item \textbf{FR-HCI-05 (High):} No child screen shall use solid red or harsh words, and every feedback shall use a colour, an icon and a voice line together.
-\end{enumerate}
+\FRtable{FR-AUTH-05}{Who's reading}
+{The system shall let the user choose which child is reading on a shared phone.}
+{SRS v1.2, Section 3.1}
+{Brothers and sisters share one phone, but each child needs his or her own stories and stars.}
+{Only the children of the logged-in parent are shown.}
+{FR-AUTH-02}{Medium}
 
-\subsection{Module 7: Motion comic (extension M11)}
-\begin{enumerate}[noitemsep]
-	\item \textbf{FR-MOTION-01:} Each page gets one motion line in the same story request.
-	\item \textbf{FR-MOTION-02:} A wrong motion line is replaced by a calm default and never stops the app.
-	\item \textbf{FR-MOTION-03:} The motion is saved in SQLite, and old stories get calm motion.
-	\item \textbf{FR-MOTION-04:} \texttt{SceneChoreographer} changes a motion line into camera movement within the limits of the age group.
-	\item \textbf{FR-MOTION-05:} Only the picture moves, and it stops before the microphone opens.
-	\item \textbf{FR-MOTION-06:} When the phone's ``remove animations'' setting is on, the picture stays still.
-	\item \textbf{FR-MOTION-07:} A cue word in the spoken text moves the camera to a focus point.
-	\item \textbf{FR-MOTION-08:} The buddy's mouth opens with each spoken word.
-	\item \textbf{FR-MOTION-09:} Seven simple effects (for example rain, bubbles and butterflies) are drawn in code over the picture.
-	\item \textbf{FR-MOTION-12:} On a slow phone that drops frames, the effects are turned off.
-\end{enumerate}
+\FRtable{FR-AUTH-06}{Session saved on the phone}
+{The system shall keep the parent logged in on the phone, so a child can keep reading without internet.}
+{SRS v1.2, Section 3.1}
+{Children often use the app without internet.}
+{After a restart the app opens on Who's reading and is locked.}
+{FR-AUTH-01}{High}
+
+\subsection{Module M2: Story generation}
+
+\FRtable{FR-STORY-01}{Story input}
+{The parent shall be able to describe a habit in a short text or choose one of five values (Sharing, Honesty, Patience, Kindness, Bedtime).}
+{SRS v1.2, Section 3.2}
+{The story should be about the situation the parent cares about.}
+{English only this semester.}
+{FR-STORY-05}{High}
+
+\FRtable{FR-STORY-02}{Story from the language model}
+{The system shall get from \texttt{StoryGenerationService} a title, a moral value, a character sheet with one fixed description line per character, and exactly 12 pages. Each page has the page text, a picture prompt and a motion line.}
+{SRS v1.2, Section 3.2. Changed to 12 pages and a motion line was added.}
+{A fixed format lets the app check the answer and draw the pictures.}
+{The request uses Groq's strict JSON format. The page text follows the age rule, for example 22 to 25 simple words per page for age 5 to 7. Stories must be gentle and suitable for children.}
+{FR-STORY-03, FR-ILLUS-01}{High}
+
+\FRtable{FR-STORY-03}{Draft saved first}
+{The system shall save the story in SQLite with status DRAFT as soon as the parent submits, before going online.}
+{SRS v1.2, Section 3.2}
+{The parent's text is not lost if the app or the internet fails.}
+{None.}
+{FR-STORY-04}{High}
+
+\FRtable{FR-STORY-04}{Story status}
+{The system shall change the status from DRAFT to GENERATING while waiting for the text, to READY when all pages have pictures, and to FAILED on an error, with a Try again button.}
+{SRS v1.2, Section 3.2}
+{The parent always knows what is happening with each story.}
+{Allowed changes: DRAFT to GENERATING or FAILED, GENERATING to READY or FAILED, READY or FAILED to GENERATING. A story left GENERATING when the app was closed becomes FAILED at the next start.}
+{FR-STORY-03, FR-ILLUS-06}{High}
+
+\FRtable{FR-STORY-05}{Too-short input}
+{The system shall reject an empty or too-short text with a friendly message before calling the API.}
+{SRS v1.2, Section 3.2}
+{A very short text gives a poor story and wastes the free limit.}
+{A value alone is accepted. If text is typed, it must have 15 to 300 characters.}
+{FR-STORY-01}{Medium}
+
+\FRtable{FR-STORY-06}{Make a new version}
+{The parent shall be able to make the story again from the same input without losing the original text.}
+{SRS v1.2, Section 3.2}
+{A parent may not like the first story.}
+{The same story is kept, the old pictures are deleted and the approval is removed.}
+{FR-STORY-07}{Medium}
+
+\FRtable{FR-STORY-07}{Preview and approval}
+{The system shall show every new story to the parent, who can approve it, make a new version or delete it. Only approved stories shall be shown to the child.}
+{SRS v1.2, Section 3.2}
+{The parent decides what the child sees.}
+{Delete asks for confirmation and also deletes the picture files.}
+{FR-STORY-04, FR-MODE-01}{Medium}
+
+\FRtable{FR-STORY-08}{Child's real name never sent}
+{The system shall replace the child's real name, in any form and case, with the buddy's name (or the favourite character's name) in every request to the language model, and shall send no other personal data.}
+{SRS v1.2, Section 3.2}
+{This keeps the child's identity private.}
+{``Zayana'' is not changed when the child is ``Zayan'', but ``Zayan's'' is changed.}
+{FR-STORY-02}{High}
+
+\FRtable{FR-STORY-10}{Favourite character as hero}
+{The parent shall be able to pick one of 16 famous cartoon characters on Create story. This character shall be the hero of the story instead of the buddy, and the same look description shall be used in every picture.}
+{Supervisor's request, 27 November 2026. Numbered 10 because FR-STORY-09 in the SRS is a different requirement.}
+{Children enjoy stories about characters they already love.}
+{Optional. Tapping the same character again removes it. The look description never has the name, because FLUX writes names as text in pictures. The pictures are look-alikes, not the original cartoons.}
+{FR-STORY-02, FR-STORY-08, FR-ILLUS-01}{Medium}
+
+\subsection{Module M3: Illustration}
+
+\FRtable{FR-ILLUS-01}{Picture for every page}
+{The system shall call \texttt{IllustrationService.renderScene} once for each page, with the same style text and the sheet lines of the characters on that page.}
+{SRS v1.2, Section 3.3. The FLUX API has no seed, so only the text keeps the pictures similar.}
+{The hero must look the same on all 12 pages.}
+{The buddy's or hero's name is removed from the picture prompt. FLUX uses 4 steps.}
+{FR-STORY-02}{High}
+
+\FRtable{FR-ILLUS-02}{Pictures saved as files}
+{The system shall save each picture as a file on the phone and save its path and source (FLUX or PLACEHOLDER) in SQLite.}
+{SRS v1.2, Section 3.3}
+{Pictures must be available without internet and without paid cloud storage.}
+{When a picture is drawn again, the old file is deleted.}
+{FR-ILLUS-01}{High}
+
+\FRtable{FR-ILLUS-03}{Drawing progress}
+{The system shall show ``Drawing scene N of 12'' and small pictures of the finished pages while the other pages are still being drawn.}
+{SRS v1.2, Section 3.3}
+{Drawing 12 pictures takes time, so the parent should see the progress.}
+{None.}
+{FR-ILLUS-01}{Medium}
+
+\FRtable{FR-ILLUS-04}{Retry a failed picture}
+{The system shall try a failed picture two more times before giving up on that page, without losing the other pages.}
+{SRS v1.2, Section 3.3}
+{A short network problem should not cost a picture.}
+{Waits 1 second, then 2 seconds. A wrong key (HTTP 401) is not retried.}
+{FR-ILLUS-06}{High}
+
+\FRtable{FR-ILLUS-06}{Placeholder picture}
+{When a picture cannot be drawn, the system shall save a placeholder picture for that page so the story can still be read, and shall let the parent draw the pictures again later.}
+{SRS v1.2, Section 3.3}
+{No internet or an empty free limit must not stop a story.}
+{The placeholder is a simple scenery drawn in Flutter code.}
+{FR-ILLUS-04}{High}
+
+\subsection{Module M4: Speech-to-text}
+
+\FRtable{FR-STT-01}{Microphone only when the child taps}
+{The system shall record only after the child taps the microphone, and stop when the child taps stop, leaves the screen or after 20 seconds.}
+{SRS v1.2, Section 3.4}
+{Privacy: the child decides when the app listens.}
+{None.}
+{FR-STT-04}{High}
+
+\FRtable{FR-STT-02}{Speech to text with Groq Whisper}
+{The system shall send each recording to \texttt{SpeechToTextService} and get the text back, using Groq whisper-large-v3 with the page text as a hint.}
+{SRS v1.2, Section 3.4. The page-text hint was added after testing with a child.}
+{The scorer needs the words the child said.}
+{One request per reading, 15 seconds timeout, no retry.}
+{FR-STT-06, FR-SCORE-08}{High}
+
+\FRtable{FR-STT-04}{Delete the recording}
+{The system shall delete the recording right after it is changed into text, whether this worked or not, and never upload it to its own storage.}
+{SRS v1.2, Section 3.4}
+{Children's voice recordings are private data.}
+{None.}
+{FR-STT-02}{High}
+
+\FRtable{FR-STT-05}{Nothing heard}
+{When the text is empty, the system shall say ``We didn't hear anything'' and show the microphone again.}
+{SRS v1.2, Section 3.4}
+{Small children sometimes tap stop too early.}
+{None.}
+{FR-STT-02}{Medium}
+
+\FRtable{FR-STT-06}{One page per request}
+{The system shall change a whole page reading into text in one request, not one word per request.}
+{SRS v1.2, Section 3.4}
+{This stays inside the free limit per minute and gives Whisper the full sentence.}
+{None.}
+{FR-STT-02}{High}
+
+\FRtable{FR-STT-07}{Phone recogniser as backup}
+{When Whisper fails or the free limit is used up, the system shall use the phone's speech recogniser.}
+{SRS v1.2, Section 3.4}
+{Reading must also work without internet.}
+{The child is asked to read the sentence once more, because the first recording was already used.}
+{FR-STT-02}{High}
+
+\subsection{Module M5: PhoneticScorer}
+
+\FRtable{FR-SCORE-01}{Sound codes}
+{The system shall change the word on the page and the spoken word into Double Metaphone sound codes.}
+{SRS v1.2, Section 3.5. We wrote our own version with the main rules.}
+{Words that sound the same should match even when they are spelled differently.}
+{Words with no letters, such as numbers, are compared as plain text.}
+{FR-SCORE-02}{High}
+
+\FRtable{FR-SCORE-02}{Distance with child sound mistakes}
+{The system shall find the Levenshtein distance between the two sound codes, where a normal child sound change costs 0.5 instead of 1.}
+{SRS v1.2, Section 3.5. Half cost was added after testing with a child.}
+{Normal mistakes like ``wabbit'' for ``rabbit'' should not count as full mistakes.}
+{There are 11 such sound changes, chosen from the patterns in Section~\ref{sec:existing}.}
+{FR-SCORE-03}{High}
+
+\FRtable{FR-SCORE-03}{Similarity}
+{The system shall change the distance into a similarity: 1 minus the distance divided by the length of the longer code.}
+{SRS v1.2, Section 3.5}
+{A value between 0 and 1 is easy to compare with limits.}
+{None.}
+{FR-SCORE-04}{High}
+
+\FRtable{FR-SCORE-04}{Three results}
+{The system shall mark each word CORRECT, NEAR\_MISS or TRY\_AGAIN by comparing its similarity with the limits of the language.}
+{SRS v1.2, Section 3.5}
+{A middle result keeps the feedback friendly.}
+{English: CORRECT from 0.80, NEAR\_MISS from 0.50, otherwise TRY\_AGAIN.}
+{FR-SCORE-07}{High}
+
+\FRtable{FR-SCORE-07}{Colours for the words}
+{The system shall show CORRECT words in green, NEAR\_MISS words in amber and TRY\_AGAIN words in soft coral, with a short friendly voice line.}
+{SRS v1.2, Section 3.5}
+{The child must see at once which words to practise.}
+{Solid red is never used.}
+{FR-SCORE-04}{High}
+
+\FRtable{FR-SCORE-08}{Match the words first}
+{Before checking, the system shall match the spoken words with the page words using a word-level edit distance, so a skipped, repeated or extra word does not change the result of the other words. A skipped word is TRY\_AGAIN.}
+{SRS v1.2, Section 8.1.6}
+{Children often repeat or skip words.}
+{Two words are matched when their similarity is at least the NEAR\_MISS limit.}
+{FR-SCORE-01}{High}
+
+\subsection{Module M6 (part): Child modes, read aloud and stars}
+
+\FRtable{FR-MODE-01}{Mode by age group}
+{The system shall open stories in the story viewer for Listener children (2--4) and in Reader Mode for Reader children (5--7).}
+{SRS v1.2, Section 3.6}
+{Each age group needs a different way of using the story.}
+{The age rules are kept in \texttt{AgeExperiencePolicy}.}
+{FR-AUTH-02}{High}
+
+\FRtable{FR-MODE-04}{Read before moving on}
+{In Reader Mode, the system shall show Next page only after the child has read the page.}
+{SRS v1.2, Section 3.6}
+{This helps the child to try every page.}
+{None.}
+{FR-STT-01}{High}
+
+\FRtable{FR-MODE-05}{Colour feedback for every word}
+{In Reader Mode, the system shall colour every word of the page by its result and show a message with a voice line for the weakest word.}
+{SRS v1.2, Section 3.6}
+{The child sees exactly which words to practise.}
+{None.}
+{FR-SCORE-04}{High}
+
+\FRtable{FR-MODE-06}{Stars at the end of a story}
+{The system shall give stars when a story is finished and save a reading session.}
+{SRS v1.2, Section 3.6}
+{A small reward motivates young children.}
+{Listener: 1 star per page. Reader: for each page, 3 stars when at least 90\% of the words were read well, 2 stars from 60\%, otherwise 1. Stars are never taken away.}
+{FR-MODE-05}{Medium}
+
+\FRtable{FR-TTS-01}{Read aloud with the phone's voice}
+{The system shall read each page aloud with the phone's text-to-speech voice, without internet.}
+{SRS v1.2, Section 3.7}
+{Listener children cannot read yet.}
+{Voice en-us-x-sfg-local with pitch 1.1. The voice stops when the page changes.}
+{FR-MODE-01}{High}
+
+\FRtable{FR-HCI-01}{Age rules}
+{The system shall use an \texttt{AgeExperiencePolicy} (ListenerPolicy or ReaderPolicy) that sets the mode, button size, text size, motion and page-text rule for each child.}
+{SRS v1.2, Chapter 10}
+{All age rules stay in one place.}
+{Buttons on child screens are at least 56 to 64 dp.}
+{FR-MODE-01}{High}
+
+\FRtable{FR-HCI-04}{Fixed Back and Home buttons}
+{Back shall be at the top left and Home at the bottom centre on every child screen.}
+{SRS v1.2, Chapter 10}
+{Small children remember positions better than labels.}
+{Made once in \texttt{ChildScaffold} and used by all child screens.}
+{FR-HCI-01}{High}
+
+\FRtable{FR-HCI-05}{No red, and colour with icon and sound}
+{No child screen shall use solid red or harsh words. Every feedback shall use a colour, an icon and a voice line together.}
+{SRS v1.2, Chapter 10}
+{Children should feel safe to make mistakes.}
+{None.}
+{FR-MODE-05}{High}
+
+\subsection{Module M7: Motion comic (extension M11)}
+The motion comic was not in the original plan. On 14 November 2026, once the reading screens were working, we decided to make the pictures move a little to keep small children interested. Its requirements are smaller, so we list them in one table (Table~\ref{tab:motion}) and give them a lower priority than M1 to M6.
+
+\begin{table}[H]
+	\centering
+	\caption{Motion comic requirements (extension M11)}
+	\label{tab:motion}
+	\renewcommand{\arraystretch}{1.15}
+	\begin{tabular}{|p{2.6cm}|p{11.2cm}|}
+		\hline
+		\textbf{Identifier} & \textbf{Requirement} \\ \hline
+		FR-MOTION-01 & Each page gets one motion line in the same story request. \\ \hline
+		FR-MOTION-02 & A wrong motion line is replaced by a calm default and never stops the app. \\ \hline
+		FR-MOTION-03 & The motion is saved in SQLite, and old stories get calm motion. \\ \hline
+		FR-MOTION-04 & \texttt{SceneChoreographer} changes a motion line into camera movement, within the limits of the age group. \\ \hline
+		FR-MOTION-05 & Only the picture moves, and it stops before the microphone opens. \\ \hline
+		FR-MOTION-06 & When the phone's ``remove animations'' setting is on, the picture stays still. \\ \hline
+		FR-MOTION-07 & A cue word in the spoken text moves the camera to a focus point. \\ \hline
+		FR-MOTION-08 & The buddy's mouth opens with each spoken word. \\ \hline
+		FR-MOTION-09 & Seven simple effects (for example rain, bubbles and butterflies) are drawn in code over the picture. \\ \hline
+		FR-MOTION-12 & On a slow phone that drops frames, the effects are turned off. \\ \hline
+	\end{tabular}
+\end{table}
 
 \section{Non-Functional Requirements}
 These quality requirements also come from the SRS. Each one can be checked with a test or by reading the code.

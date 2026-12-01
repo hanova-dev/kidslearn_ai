@@ -41,7 +41,7 @@ For deployment, the app is built as an APK with \texttt{flutter build apk -{}-da
 We followed an object oriented approach, so the design is described with activity, class, sequence and state transition diagrams.
 
 \subsection{Activity Diagram}
-Both activity diagrams use swimlanes, so it is clear who performs each step. In Figure~\ref{fig:act-story} the parent writes the input, the app checks it, saves the draft and hides the child's name, Groq writes the pages, and Cloudflare draws one picture per page inside a loop. A failed picture is replaced by a placeholder without stopping the loop, while a failed story ends in FAILED. The last decision belongs to the parent: approve, or make a new version or delete.
+Making a story is drawn in Figure~\ref{fig:act-story}. The input is checked first, the draft is saved before the app goes online, and the child's name is replaced before the request is sent. Pictures are drawn one page at a time, and a failed picture gets a placeholder without stopping the loop, while a failed story ends in FAILED. The last decision belongs to the parent: approve, or make a new version or delete.
 
 \begin{figure}[H]
 	\centering
@@ -50,7 +50,7 @@ Both activity diagrams use swimlanes, so it is clear who performs each step. In 
 	\label{fig:act-story}
 \end{figure}
 
-Reading a story is drawn in Figure~\ref{fig:act-read}. After the child chooses a story, the app branches on the age group. The 2 to 4 branch is a simple loop that reads each page aloud. The 5 to 7 branch loops over pages too, but each pass waits for the child to read, gets the text from Groq Whisper or the phone's recogniser, deletes the recording, scores the words and colours them. Both branches meet again where the reading session and stars are saved.
+Reading a story is drawn in Figure~\ref{fig:act-read}. After the child chooses a story, the app branches on the age group. The 2 to 4 branch is a simple loop that reads each page aloud. The 5 to 7 branch loops over pages too, but each pass waits for the child to read, gets the text from Groq Whisper or the phone's recogniser, scores the words and colours them. Both branches meet again where the reading session and stars are saved.
 
 \begin{figure}[H]
 	\centering
@@ -149,7 +149,7 @@ A story's status is drawn in Figure~\ref{fig:state-story}, exactly as the code a
 All app data is kept on the phone in one SQLite database, \texttt{kidslearn.db}, through the \texttt{sqflite} package. The database is now at version 5. It got there in steps: child profiles first, then stories and scenes, reading sessions, motion, and finally the favourite character. For each step we wrote an upgrade that keeps the old rows, and one test upgrades a real version 4 database to prove it. Pictures are not stored inside the database. They are files in the app's own folder, and the database keeps only their paths. The parent's account is in Firebase Authentication, and no child data goes there.
 
 \subsection{Data Flow Diagrams}
-The DFDs use the DeMarco--Yourdon notation: circles are processes, rectangles are external entities, open rectangles are data stores, and every arrow carries a named data flow. The context diagram (level 0, Figure~\ref{fig:dfd0}) treats the whole app as process 0 and shows what passes between it and the five external entities. At level 1 (Figure~\ref{fig:dfd1}) process 0 is split into five processes and four data stores. To keep the lines from crossing, Groq API and the Child profiles store are each drawn twice, marked with a small extra line as DFD convention allows. Two flows matter most for privacy: the story request leaves process 2.0 only after the child's name has been replaced, and the recording leaves process 5.0 together with the page text, so Whisper knows which words to expect.
+The context diagram (level 0, Figure~\ref{fig:dfd0}) treats the whole app as process 0 and shows the data that passes between it and the five outside entities: the parent, the child, Firebase, Groq and Cloudflare. At level 1 (Figure~\ref{fig:dfd1}) process 0 is opened into five processes and four data stores, and every arrow carries a named data flow. Two flows matter most for privacy: the story request leaves process 2.0 only after the child's name has been replaced, and the recording leaves process 5.0 together with the page text, so Whisper knows which words to expect.
 
 \begin{figure}[H]
 	\centering
